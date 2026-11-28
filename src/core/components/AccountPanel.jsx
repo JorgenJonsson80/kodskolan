@@ -3,8 +3,10 @@ import { errorText, MIN_PASSWORD } from '../lib/authText';
 
 const statusText = {
   loading: 'Hämtar dina framsteg…',
+  saving: 'Sparar…',
   synced: '✓ Sparat i ditt konto',
-  error: 'Kunde inte spara. Försöker igen vid nästa ändring.',
+  error:
+    'Kunde inte nå ditt konto. Koden finns kvar här, och vi försöker igen strax.',
 };
 
 // Det som står på knappen och efter att mejlet skickats, per sätt.
@@ -201,6 +203,11 @@ export default function AccountPanel({ account, onSignOut, compact = false }) {
           {statusText[account.status]}
         </p>
         <div className="account-actions">
+          {account.status === 'error' && account.retry && (
+            <button type="button" onClick={account.retry}>
+              Försök nu
+            </button>
+          )}
           <button type="button" onClick={onSignOut}>
             Logga ut
           </button>

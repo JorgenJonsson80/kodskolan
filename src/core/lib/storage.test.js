@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   belongsTo,
+  clearAccountProgress,
   isStringList,
   isStringMap,
   localOwner,
@@ -56,5 +57,40 @@ describe('belongsTo', () => {
     expect(belongsTo('x-', 'anna')).toBe(true);
     expect(belongsTo('x-', 'bo')).toBe(false);
     expect(localOwner('x-')).toBe('anna');
+  });
+});
+
+describe('clearAccountProgress', () => {
+  // Som riktiga localStorage: nycklarna syns med Object.keys.
+  function fakeStorage(items) {
+    const storage = { ...items };
+    Object.defineProperties(storage, {
+      getItem: { value: key => storage[key] ?? null },
+      setItem: { value: (key, value) => (storage[key] = String(value)) },
+      removeItem: { value: key => delete storage[key] },
+    });
+    return storage;
+  }
+
+  it('tar bort kontots framsteg men lämnar Lekplatsen och andras', () => {
+    globalThis.localStorage = fakeStorage({
+      'a-owner': '"anna"',
+      'a-completed-ids': '["x"]',
+      'a-drafts': '{"x":"kod"}',
+      'a-synced-drafts': '{"x":"kod"}',
+      'a-playground': '{"fritt":"lek"}',
+      'b-owner': '"bo"',
+      'b-completed-ids': '["y"]',
+      'c-completed-ids': '["z"]',
+      'kodskolan-bygg-projekt': '[]',
+    });
+    clearAccountProgress('anna');
+    expect(Object.keys(localStorage).sort()).toEqual([
+      'a-playground',
+      'b-completed-ids',
+      'b-owner',
+      'c-completed-ids',
+      'kodskolan-bygg-projekt',
+    ]);
   });
 });

@@ -185,14 +185,13 @@ function Academy({ course }) {
     );
   }
 
-  // Efter utloggning töms webbläsaren, så att nästa person som loggar in
-  // här inte får med sig dina framsteg. De finns kvar i ditt konto.
+  // Utloggningen tömmer webbläsaren på det som finns i kontot (se
+  // clearAccountProgress), och kursen visar sedan det som är kvar.
   async function handleSignOut() {
     await account.signOut();
-    writeJson(KEYS.owner, null);
-    setCompletedIds([]);
-    setDrafts({});
-    setProjectModes({});
+    setCompletedIds(readJson(KEYS.completed, [], isStringList));
+    setDrafts(readJson(KEYS.drafts, {}, isStringMap));
+    setProjectModes(readJson(KEYS.projectModes, {}, isModeMap));
     setLessonId(LESSONS[0].id);
     setShowPlayground(false);
     setSignOuts(count => count + 1);

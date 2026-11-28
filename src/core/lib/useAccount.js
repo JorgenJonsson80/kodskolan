@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { clearAccountProgress } from './storage';
 import { supabase } from './supabase';
 
 // Tillbaka till sidan man loggade in från.
@@ -95,6 +96,14 @@ export function useAccount() {
     return error;
   }
 
+  // Samma utloggning på alla sidor: nästa person vid datorn ska inte få
+  // med sig dina framsteg. De finns kvar i kontot.
+  async function signOut() {
+    const userId = session?.user?.id;
+    await supabase.auth.signOut();
+    if (userId) clearAccountProgress(userId);
+  }
+
   return {
     isAvailable: Boolean(supabase),
     isReady: session !== undefined,
@@ -106,6 +115,6 @@ export function useAccount() {
     signInWithGoogle,
     sendPasswordReset,
     setPassword,
-    signOut: () => supabase.auth.signOut(),
+    signOut,
   };
 }

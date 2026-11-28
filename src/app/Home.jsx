@@ -7,7 +7,6 @@ import {
   isStringList,
   progressKeys,
   readJson,
-  writeJson,
 } from '../core/lib/storage';
 import { fetchMyDiplomas } from '../core/lib/diplomas';
 import { LAST_COURSE_KEY } from '../core/lib/storage';
@@ -134,17 +133,10 @@ export default function Home() {
     [...mine].sort((a, b) => b.done - a.done)[0];
   const more = courses.filter(item => item.done === 0);
 
-  // Som i en kurs: efter utloggning töms webbläsaren, så att nästa person
-  // här inte får med sig dina framsteg. De finns kvar i kontot.
+  // Utloggningen tömmer webbläsaren på det som finns i kontot, och
+  // sidan räknar sedan om det som är kvar.
   async function handleSignOut() {
     await account.signOut();
-    for (const course of COURSES) {
-      const keys = progressKeys(course.storagePrefix);
-      writeJson(keys.completed, []);
-      writeJson(keys.drafts, {});
-      writeJson(keys.projectModes, {});
-      writeJson(keys.owner, null);
-    }
     setSignOuts(count => count + 1);
   }
 

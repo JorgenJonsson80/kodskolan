@@ -24,6 +24,8 @@ import {
 } from './myData';
 
 const CONFIRM_WORD = 'RADERA';
+// Så många gånger tillgången hämtas igen efter ett köp, var tredje sekund.
+const MAX_CHECKS = 20;
 
 // Lösenordet kan sättas här av den som loggat in med länk eller Google, och
 // hit leder länken i mejlet för "Glömt lösenordet?" (?nytt-losenord).
@@ -112,14 +114,23 @@ function AccessSection({ account }) {
   const { access, redeem, buy, reload } = useAccess(account.user);
   const [buyError, setBuyError] = useState(null);
   const [buying, setBuying] = useState(false);
-  // Tillbaka från Stripe: webhooken kan ta några sekunder, så tillgången
-  // hämtas igen en stund senare.
+  const summary = access ? accessSummary(access) : [];
+  // Köpet ger alla kurser för alltid. En kod med slutdatum, som en
+  // pilotkod, gör det inte, så köpknappen syns ändå.
+  const ownsAll = summary.some(item => item.courseId === '*' && !item.until);
+  // Tillbaka från Stripe: webhooken kan dröja, så tillgången hämtas igen
+  // var tredje sekund tills köpet syns, som längst en minut.
   const justBought = new URLSearchParams(window.location.search).has('kopt');
+  const [checks, setChecks] = useState(0);
+  const stillWaiting = justBought && !ownsAll && checks < MAX_CHECKS;
   useEffect(() => {
-    if (!justBought) return;
-    const timer = setTimeout(reload, 4000);
+    if (!stillWaiting || access === null) return;
+    const timer = setTimeout(() => {
+      setChecks(count => count + 1);
+      reload();
+    }, 3000);
     return () => clearTimeout(timer);
-  }, [justBought]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stillWaiting, access]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleBuy() {
     setBuying(true);
@@ -154,7 +165,7 @@ function AccessSection({ account }) {
     }
   }, []);
 
-  const summary = access ? accessSummary(access) : [];
+  const contact = contactUrl();
 
   return (
     <section id="tillgang">
@@ -185,10 +196,26 @@ function AccessSection({ account }) {
           )}
           {justBought && (
             <p role="status">
-              🎉 Tack för köpet! Tillgången syns här om en liten stund.
+              {ownsAll ? (
+                '🎉 Tack för köpet! Nu har du alla kurser, för alltid.'
+              ) : stillWaiting ? (
+                '🎉 Tack för köpet! Väntar på bekräftelsen från betalningen…'
+              ) : (
+                <>
+                  Betalningen är inte bekräftad än. Ladda om sidan om en stund.
+                  Syns den fortfarande inte
+                  {contact ? (
+                    <>
+                      , <a href={contact}>hör av dig</a> så löser vi det.
+                    </>
+                  ) : (
+                    ', hör av dig så löser vi det.'
+                  )}
+                </>
+              )}
             </p>
           )}
-          {PRICE_TEXT && !summary.some(item => item.courseId === '*') && (
+          {PRICE_TEXT && !ownsAll && !justBought && (
             <div className="buy-box">
               <p>
                 <strong>Full tillgång: {PRICE_TEXT}</strong> – en gång, för alla
@@ -310,12 +337,6 @@ export default function AccountPage() {
     }
   }
 
-  // Som på startsidan: nästa person här ska inte få med sig dina framsteg.
-  async function handleSignOut() {
-    await account.signOut();
-    clearLocalData();
-  }
-
   function handleClearLocal() {
     clearLocalData();
     setLocalCleared(true);
@@ -350,7 +371,9 @@ export default function AccountPage() {
               <ul>
                 <li>
                   <strong>I den här webbläsaren:</strong> vilka övningar du
-                  klarat, din kod i varje övning och på Lekplatsen.
+                  klarat, din kod i varje övning, på Lekplatsen och dina appar i
+                  Byggstudion. Lekplatsen och Byggstudion sparas bara här, så de
+                  finns kvar när du loggar ut.
                 </li>
                 <li>
                   <strong>I ditt konto</strong> (om du loggar in): din
@@ -386,7 +409,7 @@ export default function AccountPage() {
               <div className="home-account">
                 <AccountPanel
                   account={{ ...account, status: 'synced' }}
-                  onSignOut={handleSignOut}
+                  onSignOut={account.signOut}
                 />
               </div>
             )}
@@ -424,21 +447,23 @@ export default function AccountPage() {
               ) : hasLocal ? (
                 <>
                   <p>
-                    Utan konto finns allt bara i den här webbläsaren. Du kan
-                    tömma det här.
+                    Det som finns här är bara i den här webbläsaren, även
+                    Lekplatsen och Byggstudion efter att du loggat ut. Sitter du
+                    vid en delad dator kan du tömma allt. Ladda ner det först om
+                    du vill spara något.
                   </p>
                   <button
                     type="button"
                     className="danger-button"
                     onClick={handleClearLocal}
                   >
-                    Töm mina framsteg i webbläsaren
+                    Töm allt i webbläsaren
                   </button>
                 </>
               ) : (
                 <p className="muted">
                   {localCleared
-                    ? '✓ Framstegen i webbläsaren är borta.'
+                    ? '✓ Allt i webbläsaren är borta.'
                     : 'Det finns inget sparat om dig här.'}
                 </p>
               )}

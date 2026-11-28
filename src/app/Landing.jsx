@@ -1,3 +1,4 @@
+import { FREE_TRACKS, PAYWALL, PRICE_TEXT } from '../core/lib/access';
 import { contactUrl } from '../core/lib/contact';
 
 // Delarna av startsidan som berättar vad Kodskolan är, för den som kommer
@@ -163,13 +164,14 @@ export function ForWhom() {
           </span>
           <strong>Lärare och skolor</strong>
           <span>
-            Eleverna kan börja direkt utan konto eller installation. Ett
-            lärarläge är på väg
+            Eleverna kan börja direkt utan konto eller installation. I{' '}
+            <a href={`${import.meta.env.BASE_URL}larare`}>lärarläget</a> skapar
+            du en klass, delar en länk och ser hur långt varje elev kommit
             {contact ? (
               <>
                 {' '}
-                – <a href={contact}>hör av dig</a> om du vill testa med en
-                klass.
+                – <a href={contact}>hör av dig</a> om du vill ha koder till en
+                hel grupp.
               </>
             ) : (
               '.'
@@ -181,6 +183,8 @@ export function ForWhom() {
   );
 }
 
+const NUMBER_WORDS = { 1: 'en', 2: 'två', 3: 'tre', 4: 'fyra', 5: 'fem' };
+
 const QUESTIONS = [
   {
     q: 'Behöver jag installera något?',
@@ -188,7 +192,9 @@ const QUESTIONS = [
   },
   {
     q: 'Vad kostar det?',
-    a: 'Det är gratis att börja, och du behöver inget konto.',
+    a: PAYWALL
+      ? `Det är gratis att börja, och du behöver inget konto. De första banorna i varje kurs, minst ${NUMBER_WORDS[FREE_TRACKS] ?? FREE_TRACKS}, är gratis för alltid. Resten låses upp med full tillgång${PRICE_TEXT ? `: ${PRICE_TEXT} en gång, för alla kurser och för alltid` : ''}. Har du fått en kod från en skola eller kursledare löser du in den under Mitt konto.`
+      : 'Ingenting just nu. Alla kurser är gratis, och du behöver inget konto.',
   },
   {
     q: 'Behöver jag ett konto?',

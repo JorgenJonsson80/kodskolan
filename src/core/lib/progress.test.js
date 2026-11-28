@@ -24,3 +24,29 @@ describe('mergeDrafts', () => {
     expect(mergeDrafts({ a: 'x' }, ['fel'])).toEqual({ a: 'x' });
   });
 });
+
+describe('mergeDrafts med senaste synken', () => {
+  it('låter kontot vinna när koden här inte ändrats sedan synken', () => {
+    // Dator A synkade 'gammal', sedan skrev dator B 'ny' i kontot.
+    expect(mergeDrafts({ a: 'gammal' }, { a: 'ny' }, { a: 'gammal' })).toEqual({
+      a: 'ny',
+    });
+  });
+
+  it('låter koden här vinna när den ändrats sedan synken', () => {
+    expect(
+      mergeDrafts({ a: 'ändrad här' }, { a: 'ny' }, { a: 'gammal' }),
+    ).toEqual({ a: 'ändrad här' });
+  });
+
+  it('behåller ny kod här som kontot inte har', () => {
+    expect(mergeDrafts({ b: 'ny övning' }, { a: 'x' }, { a: 'x' })).toEqual({
+      a: 'x',
+      b: 'ny övning',
+    });
+  });
+
+  it('släpper kod som tagits bort i kontot och inte ändrats här', () => {
+    expect(mergeDrafts({ a: 'x' }, {}, { a: 'x' })).toEqual({});
+  });
+});
