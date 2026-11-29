@@ -194,6 +194,25 @@ app = Flask(__name__)
 def hund(id):
     return {"id": id, "namn": "Bamse"}`,
   },
+  sakerhet: {
+    title: 'Lär dig säker kod: hacka din egen app och laga hålen',
+    description:
+      'En kurs i säker kod på svenska. Hacka små Flask-appar med SQL-injektion och falska anrop, laga hålen och skriv säkerhetstest – i webbläsaren.',
+    intro:
+      'De flesta intrång börjar med kod som litar på det den får. Här är du först angriparen: du tar dig in i små appar som körs i din egen webbläsare, lagar hålen och skriver test som ser till att de aldrig kommer tillbaka.',
+    forWhom:
+      'Dig som kan bygga en enkel Flask-app och vill förstå hur den blir säker, innan någon annan hittar hålen.',
+    before:
+      'Grunderna i Python och Flask: routes, formulär och en databas med sqlite3.',
+    example: `@app.post("/login")
+def login():
+    namn = request.form["namn"]
+    losenord = request.form["losenord"]
+    rad = db.execute(
+        "SELECT namn FROM anvandare WHERE namn = ? AND losenord = ?",
+        (namn, losenord),
+    ).fetchone()`,
+  },
   fullstack: {
     title: 'Lär dig fullstack: React, TypeScript och Flask',
     description:

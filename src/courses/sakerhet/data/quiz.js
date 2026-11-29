@@ -1,0 +1,133 @@
+// Frågor för nivåtestet och för "Testa dig förbi". Fyra frågor per bana.
+// Det rätta svaret står alltid först i options. Ordningen blandas när
+// frågan visas. En fråga med code och check körs i quiz.test.js: check är
+// ett testuttryck (t.ex. "__get('/').status") vars värde ska vara det
+// rätta svaret.
+const KOP = `from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.post('/kop')
+def kop():
+    antal = request.form.get('antal', type=int)
+    if antal is None or not 1 <= antal <= 10:
+        return {'fel': 'Antal 1–10'}, 400
+    return 'Ok'`;
+
+const LOGIN = `import sqlite3
+from flask import Flask, request
+
+app = Flask(__name__)
+db = sqlite3.connect(':memory:')
+db.executescript('''
+CREATE TABLE anvandare (namn TEXT, losenord TEXT);
+INSERT INTO anvandare VALUES ('admin', 'Sommar2026!');
+''')
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    losenord = request.form['losenord']
+    rad = db.execute(f"SELECT namn FROM anvandare WHERE namn = '{namn}' AND losenord = '{losenord}'").fetchone()
+    if rad is None:
+        return 'Fel namn eller lösenord', 401
+    return f'Välkommen {rad[0]}!'`;
+
+export const QUIZ = {
+  angripare: [
+    {
+      question:
+        'Du hittar ett hål på en sajt du inte har fått lov att testa. Vad gäller?',
+      options: [
+        'Att ta sig in utan lov är dataintrång, även om man bara testar',
+        'Det är lagligt så länge du inte sparar något',
+        'Det är lagligt om sajten är dåligt skyddad',
+        'Det är bara olagligt om du förstör något',
+      ],
+      explain:
+        'Dataintrång (brottsbalken 4 kap. 9 c §) gäller oavsett avsikt. Säg till ägaren i stället, eller leta hål där det finns ett bug bounty-program.',
+    },
+    {
+      question:
+        'Ett formulär har <input type="hidden" name="pris" value="99">. Vad kan en angripare skicka som pris?',
+      options: [
+        'Vad som helst',
+        'Bara 99',
+        'Inget, fältet är dolt',
+        'Bara ett lägre pris än 99',
+      ],
+      explain:
+        'Dolt betyder bara att det inte syns på skärmen. Den som skickar anropet bestämmer själv allt i det.',
+    },
+    {
+      question: "Vad svarar appen om antal är 'tre'?",
+      code: KOP,
+      check: "__post('/kop', form={'antal': 'tre'}).status",
+      options: ['400', '500', '200', '404'],
+      explain:
+        "request.form.get med type=int ger None för 'tre', och då svarar appen 400 i stället för att krascha.",
+    },
+    {
+      question: 'Vilket skydd fungerar bäst?',
+      options: [
+        'Tillåt bara det som är rätt och neka resten',
+        'Förbjud tecken och värden som ser farliga ut',
+        'Göm adressen så att ingen hittar den',
+        'Kontrollera värdena i JavaScript i webbläsaren',
+      ],
+      explain:
+        'En allowlist nekar allt man inte tänkt på. En blocklist missar alltid något, och kontroller i webbläsaren går att hoppa över.',
+    },
+  ],
+  injektion: [
+    {
+      question:
+        'Sökningen kraschar med 500 när du söker på ett citattecken. Vad tyder det på?',
+      options: [
+        'Det du skriver blir en del av SQL-frågan',
+        'Databasen är full',
+        'Appen saknar en route för sökningen',
+        'Citattecken är förbjudna i adresser',
+      ],
+      explain:
+        'Citattecknet avslutar en text i SQL:en för tidigt, och frågan går inte att läsa. Det är det klassiska tecknet på SQL-injektion.',
+    },
+    {
+      question:
+        "Vad svarar inloggningen med namnet admin' -- och fel lösenord?",
+      code: LOGIN,
+      check:
+        "__post('/login', form={'namn': \"admin' --\", 'losenord': 'fel'}).text",
+      options: [
+        'Välkommen admin!',
+        'Fel namn eller lösenord',
+        'Databasfel',
+        'Ett tomt svar',
+      ],
+      explain:
+        '-- gör resten av frågan till en kommentar, så lösenordet kollas aldrig.',
+    },
+    {
+      question: "Vad gör ? i db.execute('… WHERE namn = ?', (namn,))?",
+      options: [
+        'Skickar värdet separat, så att det aldrig blir SQL',
+        'Tar bort farliga tecken ur namnet',
+        'Gör frågan snabbare',
+        'Gör att namnet får vara tomt',
+      ],
+      explain:
+        'Databasen får frågan och värdet var för sig och läser alltid värdet som ett värde, hur många citattecken det än har.',
+    },
+    {
+      question: 'Vad kan inte skickas med ? i en SQL-fråga?',
+      options: [
+        'Ett kolumnnamn, t.ex. i ORDER BY',
+        'En text med citattecken',
+        'Ett tal',
+        'None',
+      ],
+      explain:
+        'Bara värden kan skickas med ?. Kolumnnamn måste stå i SQL:en, och då behövs en allowlist med de namn som får användas.',
+    },
+  ],
+};

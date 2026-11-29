@@ -8,6 +8,7 @@ import { meta as html } from '../courses/html/meta';
 import { meta as js } from '../courses/js/meta';
 import { meta as kodamedai } from '../courses/kodamedai/meta';
 import { meta as python } from '../courses/python/meta';
+import { meta as sakerhet } from '../courses/sakerhet/meta';
 import { meta as sql } from '../courses/sql/meta';
 import { meta as ts } from '../courses/ts/meta';
 
@@ -65,6 +66,11 @@ export const COURSES = [
     ...fastapi,
     load: () => import('../courses/fastapi'),
     summary: () => import('../courses/fastapi/summary'),
+  },
+  {
+    ...sakerhet,
+    load: () => import('../courses/sakerhet'),
+    summary: () => import('../courses/sakerhet/summary'),
   },
   {
     ...ai,

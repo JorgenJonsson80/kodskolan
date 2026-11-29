@@ -8,9 +8,10 @@ tester. Planen och etapperna står i `SPEC.md` – läs den först.
 
 Byggs i etapper enligt `SPEC.md`; användaren testar efter varje. Python,
 HTML & CSS och JavaScript har flyttat in (`src/courses/python`, `html`,
-`js`), och SQL, TypeScript, Flask, Fullstack, FastAPI, AI, Dataanalys och Git
-är nya kurser (`src/courses/sql`, `ts`, `flask`, `fullstack`, `fastapi`,
-`ai`, `data`, `git`). Git-kursen har en egen låtsasterminal och en
+`js`), och SQL, TypeScript, Flask, Fullstack, FastAPI, AI, Dataanalys, Git och
+Säker kod är nya kurser (`src/courses/sql`, `ts`, `flask`, `fullstack`,
+`fastapi`, `ai`, `data`, `git`, `sakerhet`). Säker kod använder
+Flask-kursens körning. Git-kursen har en egen låtsasterminal och en
 förenklad Git i `src/courses/git/runner`. De gamla repona (`../python från S`, `../html från S`,
 `../React från S`) publicerar bara en sida som skickar vidare hit.
 

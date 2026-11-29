@@ -129,6 +129,14 @@ def _routes(app):
     ]
 
 
+def _app_from(code):
+    # Säkerhetskursen: en annan version av appen, t.ex. den sårbara, så att
+    # ett test kan visa att elevens säkerhetstest upptäcker hålet.
+    other = {'__name__': '__annan_app__'}
+    exec(compile(code, '<annan app>', 'exec'), other)
+    return _app(other)
+
+
 def _helpers(namespace):
     def client():
         return _prepare(_app(namespace)).test_client()
@@ -141,6 +149,7 @@ def _helpers(namespace):
         '__delete': lambda path: _send(client(), 'DELETE', path),
         '__klient': lambda: Klient(_prepare(_app(namespace))),
         '__vagar': lambda: _routes(_app(namespace)),
+        '__app_fran': _app_from,
         '__anropa': lambda request_json: _anropa(namespace, request_json),
     }
 

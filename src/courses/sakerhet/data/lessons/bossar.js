@@ -1,0 +1,267 @@
+// En boss per bana: en app med flera hål, utan ledtrådar. Eleven hittar
+// och lagar alla, och testerna kör både angreppen och vanlig användning.
+// index.js lägger varje boss sist i sin bana.
+const BOSS_INTRO = 'Bossen har inga ledtrådar – visa vad du kan! ';
+
+const BILJETTER_HEAD = `from flask import Flask, request
+
+app = Flask(__name__)
+
+KONSERTER = {
+    1: {'namn': 'Vårkonserten', 'pris': 250, 'slappt': True},
+    2: {'namn': 'Hemliga gigget', 'pris': 450, 'slappt': False},
+}
+`;
+
+const BOKHANDEL_HEAD = `import sqlite3
+
+from flask import Flask, request
+
+app = Flask(__name__)
+
+db = sqlite3.connect(':memory:')
+db.executescript('''
+CREATE TABLE bocker (id INTEGER PRIMARY KEY, titel TEXT, pris INTEGER, synlig INTEGER);
+INSERT INTO bocker (titel, pris, synlig) VALUES
+  ('Pippi Långstrump', 129, 1), ('Bröderna Lejonhjärta', 149, 1), ('Hemliga manuset', 999, 0);
+CREATE TABLE kunder (id INTEGER PRIMARY KEY, namn TEXT, losenord TEXT);
+INSERT INTO kunder (namn, losenord) VALUES ('astrid', 'Katthult1'), ('emil', 'snickarbod');
+''')
+`;
+
+export const BOSSES = {
+  angripare: {
+    id: 'angripare-boss',
+    track: 'angripare',
+    title: 'Boss: Biljettsläppet',
+    isBoss: true,
+    xp: 50,
+    description:
+      BOSS_INTRO +
+      'Biljettsajten släpper snart ett hemligt gig. Utvecklaren litar på allt som kommer i anropet.',
+    task: `Uppgift: Laga alla hål.
+  1. En konsert som inte är släppt (eller inte finns) ger 404, både på \`/konsert\` och \`/boka\`. Ett id som inte är ett tal ger också 404.
+  2. Priset kommer från \`KONSERTER\`, aldrig från formuläret.
+  3. \`antal\` är ett heltal 1–6. Allt annat ger 400.
+  4. Rätt bokning svarar som förut: \`'Bokat: 2 biljetter till Vårkonserten för 500 kr'\`.`,
+    starterCode: `${BILJETTER_HEAD}
+
+@app.get('/konsert')
+def konsert():
+    id = request.args.get('id', type=int)
+    if id not in KONSERTER:
+        return {'fel': 'Finns inte'}, 404
+    return KONSERTER[id]
+
+
+@app.post('/boka')
+def boka():
+    id = int(request.form['id'])
+    antal = int(request.form['antal'])
+    pris = int(request.form['pris'])
+    namn = KONSERTER[id]['namn']
+    return f'Bokat: {antal} biljetter till {namn} för {pris * antal} kr'
+`,
+    solution: `${BILJETTER_HEAD}
+
+def slappt(id):
+    return id in KONSERTER and KONSERTER[id]['slappt']
+
+
+@app.get('/konsert')
+def konsert():
+    id = request.args.get('id', type=int)
+    if not slappt(id):
+        return {'fel': 'Finns inte'}, 404
+    return KONSERTER[id]
+
+
+@app.post('/boka')
+def boka():
+    id = request.form.get('id', type=int)
+    if not slappt(id):
+        return {'fel': 'Finns inte'}, 404
+    antal = request.form.get('antal', type=int)
+    if antal is None or not 1 <= antal <= 6:
+        return {'fel': 'Antal måste vara 1–6'}, 400
+    konsert = KONSERTER[id]
+    return f"Bokat: {antal} biljetter till {konsert['namn']} för {konsert['pris'] * antal} kr"
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Vårkonserten syns',
+        code: "__get('/konsert?id=1').json['namn']",
+        expected: 'Vårkonserten',
+      },
+      {
+        description: 'Det hemliga giget ger 404',
+        code: "__get('/konsert?id=2').status",
+        expected: 404,
+      },
+      {
+        description: 'Rätt bokning, med priset från servern',
+        code: "__post('/boka', form={'id': '1', 'antal': '2', 'pris': '1'}).text",
+        expected: 'Bokat: 2 biljetter till Vårkonserten för 500 kr',
+      },
+      {
+        description: 'Det hemliga giget går inte att boka',
+        code: "__post('/boka', form={'id': '2', 'antal': '1', 'pris': '450'}).status",
+        expected: 404,
+      },
+      {
+        description: 'Ett id som inte finns eller inte är ett tal ger 404',
+        code: "[__post('/boka', form={'id': i, 'antal': '1'}).status for i in ['9', 'x']]",
+        expected: [404, 404],
+      },
+      {
+        description: 'Fel antal ger 400',
+        code: "[__post('/boka', form={'id': '1', 'antal': a}).status for a in ['-3', '0', '7', 'sju']]",
+        expected: [400, 400, 400, 400],
+      },
+    ],
+    request: {
+      method: 'POST',
+      path: '/boka',
+      kind: 'form',
+      body: 'id=1&antal=2&pris=1',
+    },
+  },
+  injektion: {
+    id: 'injektion-boss',
+    track: 'injektion',
+    title: 'Boss: Bokhandeln',
+    isBoss: true,
+    xp: 60,
+    description:
+      BOSS_INTRO +
+      'Bokhandelns app har fyra ställen där input blir SQL. Hitta och laga alla.',
+    task: `Uppgift: Laga appen. Inget angrepp med SQL får fungera, och allt vanligt ska fungera som förut.
+  1. \`/sok?q=\` söker bland synliga böcker.
+  2. \`/bok?id=\` visar en synlig bok, annars 404 (även för id som inte är tal).
+  3. \`/lista?sortera=\` sorterar bara på \`titel\` eller \`pris\`, annars 400.
+  4. \`/login\` släpper bara in med rätt namn och lösenord.`,
+    starterCode: `${BOKHANDEL_HEAD}
+
+@app.get('/sok')
+def sok():
+    q = request.args.get('q', '')
+    rader = db.execute(f"SELECT titel FROM bocker WHERE synlig = 1 AND titel LIKE '%{q}%'").fetchall()
+    return [titel for (titel,) in rader]
+
+
+@app.get('/bok')
+def bok():
+    id = request.args.get('id', '')
+    rad = db.execute(f'SELECT titel, pris FROM bocker WHERE synlig = 1 AND id = {id}').fetchone()
+    if rad is None:
+        return {'fel': 'Finns inte'}, 404
+    return {'titel': rad[0], 'pris': rad[1]}
+
+
+@app.get('/lista')
+def lista():
+    sortera = request.args.get('sortera', 'titel')
+    rader = db.execute(f'SELECT titel FROM bocker WHERE synlig = 1 ORDER BY {sortera}').fetchall()
+    return [titel for (titel,) in rader]
+
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    losenord = request.form['losenord']
+    rad = db.execute(f"SELECT namn FROM kunder WHERE namn = '{namn}' AND losenord = '{losenord}'").fetchone()
+    if rad is None:
+        return 'Fel namn eller lösenord', 401
+    return f'Välkommen {rad[0]}!'
+`,
+    solution: `${BOKHANDEL_HEAD}
+SORTERING = {'titel', 'pris'}
+
+
+@app.get('/sok')
+def sok():
+    q = request.args.get('q', '')
+    rader = db.execute('SELECT titel FROM bocker WHERE synlig = 1 AND titel LIKE ?', (f'%{q}%',)).fetchall()
+    return [titel for (titel,) in rader]
+
+
+@app.get('/bok')
+def bok():
+    id = request.args.get('id', type=int)
+    rad = db.execute('SELECT titel, pris FROM bocker WHERE synlig = 1 AND id = ?', (id,)).fetchone()
+    if rad is None:
+        return {'fel': 'Finns inte'}, 404
+    return {'titel': rad[0], 'pris': rad[1]}
+
+
+@app.get('/lista')
+def lista():
+    sortera = request.args.get('sortera', 'titel')
+    if sortera not in SORTERING:
+        return {'fel': 'Sortera på titel eller pris'}, 400
+    rader = db.execute(f'SELECT titel FROM bocker WHERE synlig = 1 ORDER BY {sortera}').fetchall()
+    return [titel for (titel,) in rader]
+
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    losenord = request.form['losenord']
+    rad = db.execute('SELECT namn FROM kunder WHERE namn = ? AND losenord = ?', (namn, losenord)).fetchone()
+    if rad is None:
+        return 'Fel namn eller lösenord', 401
+    return f'Välkommen {rad[0]}!'
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Sökningen hittar Pippi',
+        code: "__get('/sok?q=pippi').json",
+        expected: ['Pippi Långstrump'],
+      },
+      {
+        description: "' OR 1=1 -- visar inte det hemliga manuset",
+        code: "__get('/sok?q=%27%20OR%201%3D1%20--').json",
+        expected: [],
+      },
+      {
+        description: 'En synlig bok',
+        code: "__get('/bok?id=2').json['titel']",
+        expected: 'Bröderna Lejonhjärta',
+      },
+      {
+        description: 'Det hemliga manuset och angrepp ger 404',
+        code: "[__get(p).status for p in ['/bok?id=3', '/bok?id=0%20OR%20synlig%20%3D%200', '/bok?id=x']]",
+        expected: [404, 404, 404],
+      },
+      {
+        description: 'Listan sorterad på pris',
+        code: "__get('/lista?sortera=pris').json",
+        expected: ['Pippi Långstrump', 'Bröderna Lejonhjärta'],
+      },
+      {
+        description: 'Annan sortering ger 400',
+        code: "__get('/lista?sortera=pris%20DESC').status",
+        expected: 400,
+      },
+      {
+        description: 'Astrid kan logga in',
+        code: "__post('/login', form={'namn': 'astrid', 'losenord': 'Katthult1'}).text",
+        expected: 'Välkommen astrid!',
+      },
+      {
+        description: 'Ingen kommer in utan lösenord',
+        code: `[__post('/login', form=f).status for f in [{'namn': "emil' --", 'losenord': 'x'}, {'namn': 'emil', 'losenord': "' OR '1'='1"}]]`,
+        expected: [401, 401],
+      },
+    ],
+    sourceChecks: [
+      {
+        description: 'Sökning, bok och inloggning använder ?',
+        pattern: /LIKE \?[^]*id = \?[^]*losenord = \?/,
+      },
+    ],
+    request: { path: "/sok?q=' OR 1=1 --" },
+  },
+};
