@@ -248,6 +248,49 @@ export const IDEAS = [
     ],
     extra: 'Lägg till en absolut gräns: max 12 timmar, hur aktiv man än är.',
   },
+  {
+    id: 'idea-hemlighetsjakten',
+    track: 'lackor',
+    emoji: '🔦',
+    title: 'Hemlighetsjakten',
+    summary: 'En egen skanner som letar efter nycklar i kod, som GitHub gör.',
+    goals: [
+      'Skriv en funktion som letar efter rader med nyckel, password, secret eller token följt av = och en sträng.',
+      'Leta också efter långa slumpartade strängar (minst 20 tecken av bokstäver och siffror) med re.',
+      'Kör skannern på koden från några övningar i banan och skriv ut det den hittar.',
+    ],
+    extra:
+      'Räkna ut hur slumpartad en sträng är (entropi). Nycklar har hög entropi, vanliga ord låg.',
+  },
+  {
+    id: 'idea-dotenv',
+    track: 'lackor',
+    emoji: '📄',
+    title: 'Läs en .env-fil',
+    summary:
+      'Bygg det paketet python-dotenv gör: läs NYCKEL=värde till miljön.',
+    goals: [
+      'Lägg en .env i övningens filer och skriv las_env(fil) som läser raderna NYCKEL=värde.',
+      'Hoppa över tomma rader och kommentarer, och lägg värdena i os.environ.',
+      'Skriv en .gitignore som en sträng i koden, och kolla att .env står i den.',
+    ],
+    extra:
+      'Skriv över inte en variabel som redan finns i miljön – den på servern ska vinna.',
+  },
+  {
+    id: 'idea-felsidor',
+    track: 'lackor',
+    emoji: '🙈',
+    title: 'Snälla felsidor',
+    summary: 'Felsidor som hjälper besökaren utan att hjälpa angriparen.',
+    goals: [
+      'Gör egna sidor för 404 och 500 med @app.errorhandler.',
+      'Ge varje 500 ett slumpat fel-id som visas för besökaren och skrivs ut i loggen.',
+      'Kolla att inget från felet (meddelande, filväg, kod) syns på sidan.',
+    ],
+    extra:
+      'Spara de senaste tio felen med id i en lista, och visa dem på en adminsida.',
+  },
 ];
 
 const goalLines = idea =>

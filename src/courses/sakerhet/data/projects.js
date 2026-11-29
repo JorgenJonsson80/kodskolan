@@ -755,6 +755,153 @@ const KONTAKT_3 = `${KONTAKT_1}${KONTAKT_POST(true)}`;
 const kontakt = body =>
   `(lambda k: (lambda m: ${body})(__import__('re').search(r'name="csrf" value="([^"]+)"', k.get('/kontakt').text)))(app.test_client())`;
 
+// --- Bana 7: Konfigurationen ---
+const KONFIG_HEAD = `import os
+
+from flask import Flask
+
+app = Flask(__name__)
+
+
+@app.get('/')
+def start():
+    return 'Appen är igång'
+`;
+const LAS_KONFIG = `
+
+def las_konfig():
+    nyckel = os.environ.get('SECRET_KEY')
+    if not nyckel:
+        raise RuntimeError('SECRET_KEY saknas')
+    return {
+        'secret_key': nyckel,
+        'debug': os.environ.get('FLASK_DEBUG') == '1',
+        'databas': os.environ.get('DATABAS', 'sqlite:///app.db'),
+    }
+`;
+const KONFIG_1 = `${KONFIG_HEAD}${LAS_KONFIG}`;
+const KONFIG_2 = `${KONFIG_1}
+
+@app.get('/status')
+def status():
+    konfig = las_konfig()
+    return {'debug': konfig['debug'], 'databas': konfig['databas']}
+`;
+const KONFIG_3 = `${KONFIG_1}
+
+def dolj(varde):
+    if len(varde) < 12:
+        return '********'
+    return '********' + varde[-4:]
+
+
+@app.get('/status')
+def status():
+    konfig = las_konfig()
+    return {
+        'debug': konfig['debug'],
+        'databas': konfig['databas'],
+        'secret_key': dolj(konfig['secret_key']),
+    }
+`;
+// Sätter miljön (None tar bort) och räknar sedan ut uttrycket.
+const medMiljo = (miljo, uttryck) =>
+  `(lambda os: ([os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in ${JSON.stringify(miljo).replace(/null/g, 'None')}.items()], ${uttryck})[1])(__import__('os'))`;
+
+// --- Bana 7: Filarkivet ---
+const ARKIV_FILER = {
+  'arkiv/protokoll.txt': 'Årsmötet 2026: Kim blev ordförande.\n',
+  'arkiv/budget.md': '# Budget\n\nKaffe: 1 200 kr\n',
+  'arkiv/backup.py': "DB_LOSENORD = 'hunter2'\n",
+  '.env': 'SECRET_KEY=7d1f0c3e9a2b4c6d8e0f1a2b3c4d5e6f\n',
+};
+const ARKIV_HEAD = `import os
+
+from flask import Flask, request
+from werkzeug.security import safe_join
+
+app = Flask(__name__)
+`;
+const ARKIV_1 = `${ARKIV_HEAD}
+
+@app.get('/arkiv')
+def arkiv():
+    sokvag = safe_join('arkiv', request.args.get('namn', ''))
+    if sokvag is None or not os.path.isfile(sokvag):
+        return {'fel': 'Finns inte'}, 404
+    with open(sokvag, encoding='utf-8') as f:
+        return f.read()
+`;
+const ARKIV_2 = `${ARKIV_HEAD}
+TILLATNA = ('.txt', '.md')
+
+
+@app.get('/arkiv')
+def arkiv():
+    namn = request.args.get('namn', '')
+    if not namn.endswith(TILLATNA):
+        return {'fel': 'Bara .txt och .md'}, 400
+    sokvag = safe_join('arkiv', namn)
+    if sokvag is None or not os.path.isfile(sokvag):
+        return {'fel': 'Finns inte'}, 404
+    with open(sokvag, encoding='utf-8') as f:
+        return f.read()
+`;
+const ARKIV_3 = `${ARKIV_2}
+
+@app.get('/arkiv/lista')
+def lista():
+    return sorted(namn for namn in os.listdir('arkiv') if namn.endswith(TILLATNA))
+`;
+
+// --- Bana 7: Din egen pip-audit ---
+const AUDIT_HEAD = `from flask import Flask, request
+
+app = Flask(__name__)
+
+SARBARHETER = [
+    {'paket': 'flask', 'lagad_i': '0.12.3', 'id': 'CVE-2018-1000656'},
+    {'paket': 'jinja2', 'lagad_i': '2.10.1', 'id': 'CVE-2019-10906'},
+    {'paket': 'requests', 'lagad_i': '2.31.0', 'id': 'CVE-2023-32681'},
+]
+`;
+const LAS_KRAV = `
+
+def las_krav(text):
+    krav = {}
+    for rad in text.splitlines():
+        rad = rad.split('#')[0].strip()
+        if '==' in rad:
+            paket, version = rad.split('==')
+            krav[paket.strip().lower()] = version.strip()
+    return krav
+`;
+const GRANSKA = `
+
+def version(text):
+    return tuple(int(del_) for del_ in text.split('.'))
+
+
+def granska(krav):
+    hittade = []
+    for s in SARBARHETER:
+        har = krav.get(s['paket'])
+        if har is not None and version(har) < version(s['lagad_i']):
+            hittade.append({'paket': s['paket'], 'har': har, 'lagad_i': s['lagad_i'], 'id': s['id']})
+    return sorted(hittade, key=lambda h: h['paket'])
+`;
+const AUDIT_1 = `${AUDIT_HEAD}${LAS_KRAV}`;
+const AUDIT_2 = `${AUDIT_1}${GRANSKA}`;
+const AUDIT_3 = `${AUDIT_2}
+
+@app.post('/granska')
+def granska_route():
+    hittade = granska(las_krav(request.form.get('krav', '')))
+    return {'ok': not hittade, 'sarbarheter': hittade}
+`;
+const KRAV_TEXT =
+  '# Webben\\nFlask==0.12.2\\njinja2 == 2.10\\n\\nrequests==2.32.3  # nyss uppdaterad\\n';
+
 export const PROJECTS = [
   {
     id: 'proj-anmalan',
@@ -2548,6 +2695,311 @@ export const PROJECTS = [
           path: '/kontakt',
           kind: 'form',
           body: 'text=Hej',
+        },
+      },
+    ],
+  },
+  {
+    id: 'proj-konfig',
+    track: 'lackor',
+    title: 'Konfigurationen',
+    reward: { emoji: '⚙️', name: 'Kugghjul' },
+    summary:
+      'All konfiguration från miljön, och en statussida som aldrig visar en hemlighet.',
+    steps: [
+      {
+        title: 'Läs konfigurationen',
+        why: 'Allt som skiljer mellan din dator och servern läses från miljön. Saknas nyckeln stoppar appen hellre än att starta med en dålig.',
+        xp: 15,
+        description: 'Appen ska läsa sina inställningar från miljövariabler.',
+        task: "Uppgift: Skriv `las_konfig()`. Den svarar med `secret_key` (från `SECRET_KEY`, och `RuntimeError` om den saknas), `debug` (sant bara om `FLASK_DEBUG` är `'1'`) och `databas` (från `DATABAS`, annars `'sqlite:///app.db'`).",
+        starterCode: `${KONFIG_HEAD}\n# Steg 1: las_konfig\n`,
+        solution: KONFIG_1,
+        hints: [
+          "nyckel = os.environ.get('SECRET_KEY')\nif not nyckel:\n    raise RuntimeError('SECRET_KEY saknas')",
+          "os.environ.get('FLASK_DEBUG') == '1'",
+          "os.environ.get('DATABAS', 'sqlite:///app.db')",
+        ],
+        tests: [
+          {
+            description: 'Med nyckeln satt',
+            code: medMiljo(
+              {
+                SECRET_KEY: 'en-lang-hemlig-nyckel',
+                FLASK_DEBUG: null,
+                DATABAS: null,
+              },
+              'las_konfig()',
+            ),
+            expected: {
+              secret_key: 'en-lang-hemlig-nyckel',
+              debug: false,
+              databas: 'sqlite:///app.db',
+            },
+          },
+          {
+            description: 'Debug och databas från miljön',
+            code: medMiljo(
+              { SECRET_KEY: 'x', FLASK_DEBUG: '1', DATABAS: 'postgres://db' },
+              "[las_konfig()['debug'], las_konfig()['databas']]",
+            ),
+            expected: [true, 'postgres://db'],
+          },
+          {
+            description: 'Utan nyckel blir det RuntimeError',
+            code: medMiljo({ SECRET_KEY: null }, '__raises(las_konfig)'),
+            expected: 'RuntimeError',
+          },
+        ],
+        request: { path: '/' },
+      },
+      {
+        title: 'En statussida',
+        why: 'Det är praktiskt att se hur appen är inställd – men statussidan väljer själv vad den visar. Den skickar aldrig hela konfigurationen.',
+        xp: 15,
+        description: 'Driften vill se hur appen är inställd.',
+        task: 'Uppgift: `GET /status` svarar med `debug` och `databas` från `las_konfig()` – inte nyckeln.',
+        solution: KONFIG_2,
+        hints: [
+          "@app.get('/status')",
+          'konfig = las_konfig()',
+          "return {'debug': konfig['debug'], 'databas': konfig['databas']}",
+        ],
+        tests: [
+          {
+            description: 'Statusen utan nyckel',
+            code: medMiljo(
+              {
+                SECRET_KEY: 'en-lang-hemlig-nyckel',
+                FLASK_DEBUG: null,
+                DATABAS: null,
+              },
+              "__get('/status').json",
+            ),
+            expected: { debug: false, databas: 'sqlite:///app.db' },
+          },
+        ],
+        request: { path: '/status' },
+      },
+      {
+        title: 'Visa bara slutet',
+        why: 'De fyra sista tecknen räcker för att se vilken nyckel som används, och avslöjar för lite för att vara till nytta för en angripare. Korta värden visas inte alls.',
+        xp: 20,
+        description:
+          'Driften vill veta vilken nyckel som används, utan att se den.',
+        task: "Uppgift: Skriv `dolj(varde)` som svarar `'********'` plus de fyra sista tecknen, eller bara `'********'` om värdet är kortare än 12 tecken. Lägg till `secret_key: dolj(…)` i `/status`.",
+        solution: KONFIG_3,
+        hints: [
+          "def dolj(varde):\n    if len(varde) < 12:\n        return '********'",
+          "return '********' + varde[-4:]",
+          "'secret_key': dolj(konfig['secret_key'])",
+        ],
+        tests: [
+          {
+            description: 'dolj visar bara slutet',
+            code: "[dolj('abcdefgh1234'), dolj('kort')]",
+            expected: ['********1234', '********'],
+          },
+          {
+            description: 'Statusen visar den dolda nyckeln',
+            code: medMiljo(
+              {
+                SECRET_KEY: 'en-lang-hemlig-nyckel',
+                FLASK_DEBUG: null,
+                DATABAS: null,
+              },
+              "__get('/status').json['secret_key']",
+            ),
+            expected: '********ckel',
+          },
+        ],
+        request: { path: '/status' },
+      },
+    ],
+  },
+  {
+    id: 'proj-filarkiv',
+    track: 'lackor',
+    title: 'Filarkivet',
+    reward: { emoji: '🗄️', name: 'Arkivskåp' },
+    summary: 'Föreningens dokument på webben – och inget annat på servern.',
+    steps: [
+      {
+        title: 'Visa ett dokument',
+        why: 'safe_join håller sökvägen inne i arkiv/. os.path.isfile ger 404 även för mappar och filer som inte finns, så att appen inte kraschar.',
+        xp: 15,
+        description: 'Dokumenten ligger i mappen arkiv/.',
+        task: 'Uppgift: `GET /arkiv?namn=` visar filen ur `arkiv/` med `safe_join`. Utanför mappen, eller om filen inte finns, blir det 404.',
+        starterCode: `${ARKIV_HEAD}\n# Steg 1: visa ett dokument\n`,
+        solution: ARKIV_1,
+        hints: [
+          "sokvag = safe_join('arkiv', request.args.get('namn', ''))",
+          'if sokvag is None or not os.path.isfile(sokvag):',
+          "with open(sokvag, encoding='utf-8') as f:\n    return f.read()",
+        ],
+        tests: [
+          {
+            description: 'Protokollet visas',
+            code: "__get('/arkiv?namn=protokoll.txt').text",
+            expected: 'Årsmötet 2026: Kim blev ordförande.\n',
+          },
+          {
+            description: '../ och filer som inte finns ger 404',
+            code: "[__get('/arkiv?namn=' + n).status for n in ['../.env', 'saknas.txt', '']]",
+            expected: [404, 404, 404],
+          },
+        ],
+        files: ARKIV_FILER,
+        request: { path: '/arkiv?namn=protokoll.txt' },
+      },
+      {
+        title: 'Bara dokument',
+        why: 'I mappen ligger också en backup med ett lösenord. En allowlist med filändelser gör att bara dokumenten går att läsa, även om fel fil hamnat där.',
+        xp: 15,
+        description: 'Någon har lagt ett skript i arkivet.',
+        task: "Uppgift: Bara filer som slutar på `.txt` eller `.md` får visas. Andra ger `{'fel': …}` med 400.",
+        solution: ARKIV_2,
+        hints: [
+          "TILLATNA = ('.txt', '.md')",
+          'if not namn.endswith(TILLATNA):',
+          "return {'fel': 'Bara .txt och .md'}, 400",
+        ],
+        tests: [
+          {
+            description: 'Backupen går inte att läsa',
+            code: "__get('/arkiv?namn=backup.py').status",
+            expected: 400,
+          },
+          {
+            description: 'Budgeten visas',
+            code: "__get('/arkiv?namn=budget.md').text.startswith('# Budget')",
+            expected: true,
+          },
+        ],
+        files: ARKIV_FILER,
+        request: { path: '/arkiv?namn=backup.py' },
+      },
+      {
+        title: 'Lista dokumenten',
+        why: 'Listan visar bara det som ändå går att läsa. Visar man allt i mappen berättar man för angriparen vad som finns att leta efter.',
+        xp: 15,
+        description: 'Besökarna vill se vad som finns.',
+        task: 'Uppgift: `GET /arkiv/lista` svarar med en sorterad lista med filnamnen i `arkiv/` som slutar på `.txt` eller `.md`.',
+        solution: ARKIV_3,
+        hints: [
+          "@app.get('/arkiv/lista')",
+          "os.listdir('arkiv')",
+          "sorted(namn for namn in os.listdir('arkiv') if namn.endswith(TILLATNA))",
+        ],
+        tests: [
+          {
+            description: 'Bara dokumenten',
+            code: "__get('/arkiv/lista').json",
+            expected: ['budget.md', 'protokoll.txt'],
+          },
+        ],
+        files: ARKIV_FILER,
+        request: { path: '/arkiv/lista' },
+      },
+    ],
+  },
+  {
+    id: 'proj-audit',
+    track: 'lackor',
+    title: 'Din egen pip-audit',
+    reward: { emoji: '🔬', name: 'Mikroskop' },
+    summary:
+      'Ett verktyg som läser requirements.txt och säger vilka paket som måste uppdateras.',
+    steps: [
+      {
+        title: 'Läs requirements.txt',
+        why: 'requirements.txt listar paketen med ==. Kommentarer och tomma rader hoppas över, och namnen görs om till små bokstäver, eftersom Flask och flask är samma paket.',
+        xp: 15,
+        description: 'Först ska filen läsas.',
+        task: 'Uppgift: Skriv `las_krav(text)` som svarar med en dictionary från paket till version. Allt efter `#` är en kommentar, mellanslag runt `==` tas bort och namnen blir små bokstäver.',
+        starterCode: `${AUDIT_HEAD}\n# Steg 1: las_krav\n`,
+        solution: AUDIT_1,
+        hints: [
+          'for rad in text.splitlines():',
+          "rad = rad.split('#')[0].strip()",
+          "paket, version = rad.split('==')",
+        ],
+        tests: [
+          {
+            description: 'Tre paket',
+            code: `las_krav('${KRAV_TEXT}')`,
+            expected: { flask: '0.12.2', jinja2: '2.10', requests: '2.32.3' },
+          },
+          {
+            description: 'En tom fil',
+            code: "las_krav('')",
+            expected: {},
+          },
+        ],
+        request: { path: '/' },
+      },
+      {
+        title: 'Jämför med sårbarheterna',
+        why: 'Versioner jämförs som tupler av tal, så att 2.10 blir större än 2.9. Rapporten säger vilken version man har och vilken som lagar hålet.',
+        xp: 20,
+        description: 'Nu ska paketen granskas.',
+        task: "Uppgift: Skriv `version(text)` och `granska(krav)`. `granska` svarar med en lista, sorterad på paket, med `{'paket', 'har', 'lagad_i', 'id'}` för varje sårbarhet där versionen är för gammal.",
+        solution: AUDIT_2,
+        hints: [
+          "def version(text):\n    return tuple(int(del_) for del_ in text.split('.'))",
+          "if har is not None and version(har) < version(s['lagad_i']):",
+          "sorted(hittade, key=lambda h: h['paket'])",
+        ],
+        tests: [
+          {
+            description: 'Två paket behöver uppdateras',
+            code: `[h['id'] for h in granska(las_krav('${KRAV_TEXT}'))]`,
+            expected: ['CVE-2018-1000656', 'CVE-2019-10906'],
+          },
+          {
+            description: 'Rapporten för Jinja2',
+            code: "granska({'jinja2': '2.10'})",
+            expected: [
+              {
+                paket: 'jinja2',
+                har: '2.10',
+                lagad_i: '2.10.1',
+                id: 'CVE-2019-10906',
+              },
+            ],
+          },
+        ],
+        request: { path: '/' },
+      },
+      {
+        title: 'Granska via webben',
+        why: 'Som tjänst kan verktyget köras av en byggserver vid varje push. ok är falskt så fort något måste uppdateras, så att bygget kan stoppas.',
+        xp: 15,
+        description: 'Sist en route, så att andra kan använda granskningen.',
+        task: "Uppgift: `POST /granska` tar emot texten i formulärfältet `krav` och svarar `{'ok': …, 'sarbarheter': […]}`, där `ok` är sant när listan är tom.",
+        solution: AUDIT_3,
+        hints: [
+          "@app.post('/granska')",
+          "hittade = granska(las_krav(request.form.get('krav', '')))",
+          "return {'ok': not hittade, 'sarbarheter': hittade}",
+        ],
+        tests: [
+          {
+            description: 'Gamla paket ger ok False',
+            code: `__post('/granska', form={'krav': '${KRAV_TEXT}'}).json['ok']`,
+            expected: false,
+          },
+          {
+            description: 'Nya paket ger ok True',
+            code: "__post('/granska', form={'krav': 'flask==3.1.3\\njinja2==3.1.6'}).json",
+            expected: { ok: true, sarbarheter: [] },
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/granska',
+          kind: 'form',
+          body: 'krav=flask==0.12.2',
         },
       },
     ],

@@ -303,4 +303,50 @@ export const QUIZ = {
         'Den elaka sajten kan få webbläsaren att skicka formuläret, men den kan inte läsa sajtens formulär och vet därför inte token.',
     },
   ],
+  lackor: [
+    {
+      question:
+        'Du har råkat pusha en API-nyckel till GitHub. Vad gör du först?',
+      options: [
+        'Byter nyckeln, eftersom den redan kan vara kopierad',
+        'Tar bort den i en ny commit',
+        'Gör repot privat',
+        'Väntar och ser om något händer',
+      ],
+      explain:
+        'Bottar hittar nycklar på minuter, och den finns kvar i historiken. Spärra den gamla och skapa en ny – städa sedan.',
+    },
+    {
+      question: "Vad blir safe_join('filer', '../.env')?",
+      code: 'from werkzeug.security import safe_join',
+      check: "safe_join('filer', '../.env')",
+      options: ['None', "'filer/../.env'", "'.env'", "'filer/.env'"],
+      explain:
+        'safe_join svarar None när vägen hamnar utanför mappen. Då ska appen svara 404.',
+    },
+    {
+      question: 'Varför får Flask aldrig köras med debug=True i produktion?',
+      options: [
+        'Felsidan visar koden och kan låta besökare köra Python på servern',
+        'Appen blir för långsam',
+        'Loggarna blir för långa',
+        'Appen startar inte på en server',
+      ],
+      explain:
+        'Debug-läget är gjort för din egen dator. På en server är felsidan en öppen dörr.',
+    },
+    {
+      question: 'Varför jämförs versioner som tupler och inte som text?',
+      code: "a = '2.10' < '2.9'\nb = (2, 10) < (2, 9)",
+      check: '[a, b]',
+      options: [
+        '[True, False]',
+        '[False, False]',
+        '[True, True]',
+        '[False, True]',
+      ],
+      explain:
+        "Text jämförs tecken för tecken, och '1' kommer före '9'. Som tal är 10 större än 9.",
+    },
+  ],
 };

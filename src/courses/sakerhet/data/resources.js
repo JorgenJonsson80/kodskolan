@@ -105,4 +105,21 @@ export const RESOURCES = {
       video: 'flask secret key session cookie',
     },
   ],
+  lackor: [
+    {
+      topic: 'Hemligheter i kod',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html',
+      video: 'api keys leaked github explained',
+    },
+    {
+      topic: 'Path traversal',
+      read: 'https://portswigger.net/web-security/file-path-traversal',
+      video: 'path traversal vulnerability explained',
+    },
+    {
+      topic: 'Sårbara paket',
+      read: 'https://pypi.org/project/pip-audit/',
+      video: 'pip audit dependabot vulnerable dependencies',
+    },
+  ],
 };

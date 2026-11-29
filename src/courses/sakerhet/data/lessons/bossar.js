@@ -1,3 +1,4 @@
+import { FILER, NYCKEL } from './lackor';
 // En boss per bana: en app med flera hål, utan ledtrådar. Eleven hittar
 // och lagar alla, och testerna kör både angreppen och vanlig användning.
 // index.js lägger varje boss sist i sin bana.
@@ -91,6 +92,24 @@ ${csrf}  <input name="till"> <input name="belopp">
 const BANK_LOGIN = "data={'namn': 'ada', 'losenord': 'ankor-ar-fina'}";
 const bankForm = body =>
   `(lambda k: (k.post('/login', ${BANK_LOGIN}), (lambda m: ${body})(__import__('re').search(r'name="csrf" value="([^"]+)"', k.get('/overfor').text)))[1])(app.test_client())`;
+
+const VADER_PROGNOS = `
+
+def hamta_prognos(stad, nyckel):
+    if not stad.isalpha():
+        raise ValueError(f'Ogiltig stad i https://api.vader.example/v1/{stad}?nyckel={nyckel}')
+    return {'stad': stad, 'grader': -12}
+`;
+const VADER_FIL = (join, open) => `
+
+@app.get('/fil')
+def fil():
+${join}    try:
+        with open(${open}, encoding='utf-8') as f:
+            return f.read()
+    except OSError:
+        return {'fel': 'Finns inte'}, 404
+`;
 
 export const BOSSES = {
   angripare: {
@@ -852,5 +871,118 @@ def overfor():
       },
     ],
     request: { path: '/konto' },
+  },
+  lackor: {
+    id: 'lackor-boss',
+    track: 'lackor',
+    title: 'Boss: Väderappen',
+    isBoss: true,
+    xp: 70,
+    description:
+      BOSS_INTRO +
+      'Väderappen läcker på fyra sätt, och startar dessutom i debug-läge. Täta allt.',
+    task: `Uppgift: Laga väderappen.
+  1. Nyckeln står inte i koden och inte i sidan. \`/prognos\` läser den med \`os.environ.get('VADER_NYCKEL')\` (500 om den saknas).
+  2. \`/fil\` läser bara filer i \`filer/\` (404 annars).
+  3. Felhanteraren svarar \`{'fel': 'Något gick fel'}\` med 500.
+  4. \`app.run\` startar bara i debug-läge om \`FLASK_DEBUG\` är \`'1'\`.`,
+    starterCode: `from flask import Flask, request
+
+app = Flask(__name__)
+
+API_NYCKEL = '${NYCKEL}'
+${VADER_PROGNOS}
+
+@app.get('/')
+def start():
+    return f'''<h1>Vädret</h1>
+<script>
+  const NYCKEL = '{API_NYCKEL}';
+</script>'''
+
+
+@app.get('/prognos')
+def prognos():
+    return hamta_prognos(request.args.get('stad', 'Umeå'), API_NYCKEL)
+${VADER_FIL("    namn = request.args.get('namn', '')\n", "f'filer/{namn}'")}
+
+@app.errorhandler(Exception)
+def fel(e):
+    return {'fel': str(e)}, 500
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
+`,
+    solution: `import os
+
+from flask import Flask, request
+from werkzeug.security import safe_join
+
+app = Flask(__name__)
+${VADER_PROGNOS}
+
+@app.get('/')
+def start():
+    return '<h1>Vädret</h1>'
+
+
+@app.get('/prognos')
+def prognos():
+    nyckel = os.environ.get('VADER_NYCKEL')
+    if not nyckel:
+        return {'fel': 'Nyckeln saknas på servern'}, 500
+    return hamta_prognos(request.args.get('stad', 'Umeå'), nyckel)
+${VADER_FIL(
+  "    sokvag = safe_join('filer', request.args.get('namn', ''))\n    if sokvag is None:\n        return {'fel': 'Finns inte'}, 404\n",
+  'sokvag',
+)}
+
+@app.errorhandler(Exception)
+def fel(e):
+    print('Fel i', request.path, type(e).__name__)
+    return {'fel': 'Något gick fel'}, 500
+
+
+if __name__ == '__main__':
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Sidan innehåller ingen nyckel',
+        code: "'vader-' in __get('/').text",
+        expected: false,
+      },
+      {
+        description: 'Prognosen använder nyckeln från miljön',
+        code: "(__import__('os').environ.__setitem__('VADER_NYCKEL', 'test-1234'), __get('/prognos?stad=Kiruna').json)[1]",
+        expected: { stad: 'Kiruna', grader: -12 },
+      },
+      {
+        description: 'Ett fel avslöjar ingenting',
+        code: "(__import__('os').environ.__setitem__('VADER_NYCKEL', 'test-1234'), app.test_client().get('/prognos?stad=x1').get_json())[1]",
+        expected: { fel: 'Något gick fel' },
+      },
+      {
+        description: 'Filerna stannar i mappen',
+        code: "[__get('/fil?namn=' + n).status for n in ['meny.txt', '../.env']]",
+        expected: [200, 404],
+      },
+    ],
+    sourceChecks: [
+      {
+        description: 'Nyckeln står inte i koden',
+        pattern: /vader-4f8a/,
+        forbidden: true,
+      },
+      {
+        description: 'Inget debug=True',
+        pattern: /debug\s*=\s*True/,
+        forbidden: true,
+      },
+    ],
+    files: FILER,
+    request: { path: '/fil?namn=../.env' },
   },
 };

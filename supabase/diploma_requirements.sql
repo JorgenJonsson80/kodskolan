@@ -15,7 +15,7 @@ insert into public.diploma_requirements (kind, subject, course_id, lesson_ids) v
   ('course', 'flask', 'flask', array['forsta-boss', 'vagar-boss', 'json-boss', 'fragor-boss', 'skicka-boss', 'api-boss', 'fel-boss', 'mallar-boss', 'formular-boss', 'databas-boss', 'felsok-boss', 'inloggning-boss', 'slutprojekt-boss']::text[]),
   ('course', 'fullstack', 'fullstack', array['api-boss', 'sidan-boss', 'ihop-boss']::text[]),
   ('course', 'fastapi', 'fastapi', array['fa-forsta-boss', 'fa-vagar-boss', 'fa-fragor-boss', 'fa-modeller-boss', 'fa-svar-boss', 'fa-crud-boss', 'fa-beroenden-boss', 'fa-databas-boss', 'fa-async-boss', 'fa-felsok-boss', 'fa-slutprojekt-boss']::text[]),
-  ('course', 'sakerhet', 'sakerhet', array['angripare-boss', 'injektion-boss', 'xss-boss', 'losenord-boss', 'behorighet-boss', 'sessioner-boss']::text[]),
+  ('course', 'sakerhet', 'sakerhet', array['angripare-boss', 'injektion-boss', 'xss-boss', 'losenord-boss', 'behorighet-boss', 'sessioner-boss', 'lackor-boss']::text[]),
   ('course', 'ai', 'ai', array['ai-modell-boss', 'ai-prompter-boss', 'ai-samtal-boss', 'ai-struktur-boss', 'ai-verktyg-boss', 'ai-embeddings-boss', 'ai-rag-boss', 'ai-agent-boss', 'ai-utvardering-boss', 'ai-slutprojekt-boss']::text[]),
   ('course', 'data', 'data', array['da-boss-pandas', 'da-boss-forsta', 'da-boss-stada', 'da-boss-datum', 'da-boss-gruppera', 'da-boss-kombinera', 'da-boss-diagram', 'da-boss-statistik', 'da-boss-beratta', 'da-boss-slutprojekt', 'da-boss-app']::text[]),
   ('path', 'webb', 'html', array['grunder-boss', 'lankar-boss', 'listor-boss', 'struktur-boss', 'formular-boss', 'css-boss', 'boxen-boss', 'flexbox-boss', 'grid-boss', 'responsivt-boss', 'slutprojekt-boss', 'tailwind-boss']::text[]),

@@ -140,4 +140,29 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'lackor',
+    title: 'Hemligheter och läckor',
+    teaches: [
+      'nycklar i koden',
+      'Git-historiken',
+      'miljövariabler',
+      'path traversal',
+      'felmeddelanden',
+      'CVE',
+    ],
+    reward: { emoji: '🚰', name: 'Kran' },
+    canBuild:
+      'en app där nycklarna stannar på servern och inget läcker ut genom filer eller fel',
+    docs: [
+      {
+        title: 'Secrets Management Cheat Sheet (OWASP)',
+        url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html',
+      },
+      {
+        title: 'Path traversal (PortSwigger)',
+        url: 'https://portswigger.net/web-security/file-path-traversal',
+      },
+    ],
+  },
 ];

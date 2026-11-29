@@ -2,6 +2,7 @@ import { ANGRIPARE } from './angripare';
 import { BEHORIGHET } from './behorighet';
 import { BOSSES } from './bossar';
 import { INJEKTION } from './injektion';
+import { LACKOR } from './lackor';
 import { LOSENORD } from './losenord';
 import { SESSIONER } from './sessioner';
 import { XSS } from './xss';
@@ -21,4 +22,6 @@ export const LESSONS = [
   BOSSES.behorighet,
   ...SESSIONER,
   BOSSES.sessioner,
+  ...LACKOR,
+  BOSSES.lackor,
 ];
