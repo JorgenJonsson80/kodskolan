@@ -35,11 +35,20 @@ import {
 import { tags } from '@lezer/highlight';
 import { useEffect, useRef, useState } from 'react';
 import { useCourse } from '../course';
+import { readJson, writeJson } from '../lib/storage';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const FORMAT_KEYS = isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F';
 const RUN_KEYS = isMac ? 'Cmd+Enter' : 'Ctrl+Enter';
 const COMMENT_KEYS = isMac ? 'Cmd+/' : 'Ctrl+/';
+
+// Höjden man dragit editorn till, samma i alla kurser och övningar. Utan
+// den växer editorn med koden mellan 220 och 560 pixlar.
+const HEIGHT_KEY = 'kodskolan-editor-height';
+const MIN_HEIGHT = 160;
+const maxHeight = () => Math.max(MIN_HEIGHT, window.innerHeight - 80);
+const clampHeight = height =>
+  Math.round(Math.min(maxHeight(), Math.max(MIN_HEIGHT, height)));
 
 // Gör `kod` i förklaringen till riktiga <code>-element.
 function renderInfo({ title, body }) {
@@ -172,7 +181,7 @@ const highlightStyle = HighlightStyle.define([
 const editorTheme = EditorView.theme(
   {
     '&': {
-      margin: '8px 0 12px',
+      margin: '8px 0 0',
       border: '1px solid var(--border-strong)',
       borderRadius: '10px',
       background: 'var(--surface-sunken)',
@@ -183,9 +192,10 @@ const editorTheme = EditorView.theme(
       outline: '2px solid var(--accent)',
       outlineOffset: '2px',
     },
+    // --editor-height sätts när man dragit i handtaget under editorn.
     '.cm-scroller': {
-      minHeight: '220px',
-      maxHeight: '560px',
+      minHeight: 'var(--editor-height, 220px)',
+      maxHeight: 'var(--editor-height, 560px)',
       fontFamily: "'JetBrains Mono', ui-monospace, monospace",
       fontVariantLigatures: 'none',
       lineHeight: '1.6',
@@ -275,6 +285,15 @@ export default function CodeEditor({
   const viewRef = useRef(null);
   const callbacks = useRef({ onCodeChange, onRun });
   const [formatError, setFormatError] = useState(false);
+  const [height, setHeight] = useState(() =>
+    readJson(HEIGHT_KEY, null, value => Number.isFinite(value)),
+  );
+
+  // Sparas först när man släppt, inte för varje pixel.
+  function saveHeight(value) {
+    setHeight(value);
+    writeJson(HEIGHT_KEY, value);
+  }
 
   useEffect(() => {
     callbacks.current = { onCodeChange, onRun };
@@ -388,7 +407,18 @@ export default function CodeEditor({
       <label id="code-label" onClick={() => viewRef.current?.focus()}>
         Din kod{fileName && ` (${fileName})`}
       </label>
-      <div ref={hostRef} />
+      <div
+        ref={hostRef}
+        style={
+          height ? { '--editor-height': `${clampHeight(height)}px` } : undefined
+        }
+      />
+      <ResizeHandle
+        hostRef={hostRef}
+        height={height}
+        onResize={setHeight}
+        onDone={saveHeight}
+      />
       <p className="editor-tips muted">
         {formatError ? (
           <span className="editor-tips-error">
@@ -408,5 +438,61 @@ export default function CodeEditor({
         )}
       </p>
     </>
+  );
+}
+
+// Handtaget under editorn: dra för att ändra höjden, dubbelklicka för att
+// låta den växa med koden igen. Pilarna upp och ned fungerar också.
+function ResizeHandle({ hostRef, height, onResize, onDone }) {
+  const drag = useRef(null);
+
+  const currentHeight = () =>
+    hostRef.current?.querySelector('.cm-scroller')?.offsetHeight ?? 220;
+
+  function handlePointerDown(event) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { startY: event.clientY, startHeight: currentHeight() };
+  }
+
+  function handlePointerMove(event) {
+    if (!drag.current) return;
+    const { startY, startHeight } = drag.current;
+    onResize(clampHeight(startHeight + event.clientY - startY));
+  }
+
+  function handlePointerUp() {
+    if (!drag.current) return;
+    drag.current = null;
+    onDone(clampHeight(currentHeight()));
+  }
+
+  function handleKeyDown(event) {
+    const step = { ArrowUp: -40, ArrowDown: 40 }[event.code];
+    if (!step) return;
+    event.preventDefault();
+    onDone(clampHeight(currentHeight() + step));
+  }
+
+  return (
+    <div
+      className="editor-resize"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Editorns höjd: dra eller använd pilarna, dubbelklicka för att återställa"
+      aria-valuemin={MIN_HEIGHT}
+      aria-valuenow={height ?? undefined}
+      tabIndex={0}
+      title="Dra för att ändra höjden · dubbelklicka för att återställa"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onDoubleClick={() => onDone(null)}
+      onKeyDown={handleKeyDown}
+    >
+      <span aria-hidden="true" />
+    </div>
   );
 }
