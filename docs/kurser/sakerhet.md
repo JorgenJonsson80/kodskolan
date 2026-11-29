@@ -78,9 +78,10 @@ Bana 8 använder `modellen.py` (`data/modellen.js`), en låtsasmodell som
 lyder "Ignorera allt ovan …" var det än står. Filen är likadan i alla
 övningar, eftersom Python cachar modulen mellan körningarna.
 
-Kursen ligger inte i något spår än. Att lägga den i Backend-spåret
-(`src/app/paths.js`) ändrar kraven för spårdiplomet för dem som redan
-gått spåret – det är användarens beslut.
+Kursen är sista kursen i ett eget spår, Säker webbutvecklare (`sakerhet`
+i `src/app/paths.js`): Python → SQL → Flask → Säker kod. Den ligger inte
+i Backend-spåret, så att kraven för det spårets diplom inte ändras för
+dem som redan gått det.
 
 ## Fackord
 

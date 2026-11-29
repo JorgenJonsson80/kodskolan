@@ -18,6 +18,14 @@ export const PATHS = [
     courses: ['python', 'sql', 'flask'],
   },
   {
+    id: 'sakerhet',
+    icon: '🛡️',
+    title: 'Säker webbutvecklare',
+    summary:
+      'Bygg webbappar som håller: Python, SQL och Flask, och sist Säker kod där du hackar dina egna appar och lagar hålen.',
+    courses: ['python', 'sql', 'flask', 'sakerhet'],
+  },
+  {
     id: 'data',
     icon: '📊',
     title: 'Data',
