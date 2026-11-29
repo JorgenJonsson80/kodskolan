@@ -72,6 +72,26 @@ const SKOLA_INLOGG = `    anvandare = inloggad()
 `;
 const skolaHeaders = token => `headers={'Authorization': 'Bearer ${token}'}`;
 
+const BANK_IMPORT = `import os
+import secrets
+
+from flask import Flask, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+`;
+const BANK_ADA = `
+ANVANDARE = {'ada': generate_password_hash('ankor-ar-fina')}
+`;
+const BANK_FORM = csrf => `    return f'''<form method="post" action="/overfor">
+${csrf}  <input name="till"> <input name="belopp">
+  <button>Skicka</button>
+</form>'''
+`;
+const BANK_LOGIN = "data={'namn': 'ada', 'losenord': 'ankor-ar-fina'}";
+const bankForm = body =>
+  `(lambda k: (k.post('/login', ${BANK_LOGIN}), (lambda m: ${body})(__import__('re').search(r'name="csrf" value="([^"]+)"', k.get('/overfor').text)))[1])(app.test_client())`;
+
 export const BOSSES = {
   angripare: {
     id: 'angripare-boss',
@@ -671,5 +691,166 @@ ${SKOLA_INLOGG}    data = request.get_json()
       },
     ],
     request: { path: '/betyg/2' },
+  },
+  sessioner: {
+    id: 'sessioner-boss',
+    track: 'sessioner',
+    title: 'Boss: Banken',
+    isBoss: true,
+    xp: 70,
+    description:
+      BOSS_INTRO +
+      'Bankens inloggning har fyra hål från banan. Laga alla, utan att något slutar fungera.',
+    task: `Uppgift: Laga banken.
+  1. Nyckeln läses från \`SECRET_KEY\` i miljön, och slumpas med \`secrets.token_hex(32)\` om den saknas.
+  2. Sessionskakan har HttpOnly, Secure och SameSite=Lax.
+  3. Sessionerna finns på servern (\`SESSIONER\`), så att en stulen kaka slutar fungera vid utloggning.
+  4. Överföringen kräver en CSRF-token från formuläret (403 annars).`,
+    starterCode: `${BANK_IMPORT}app.secret_key = 'banken123'
+app.config['SESSION_COOKIE_HTTPONLY'] = False
+${BANK_ADA}
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    hashen = ANVANDARE.get(namn)
+    if hashen is None or not check_password_hash(hashen, request.form['losenord']):
+        return 'Fel namn eller lösenord', 401
+    session['anvandare'] = namn
+    return 'Inloggad!'
+
+
+def inloggad():
+    return session.get('anvandare')
+
+
+@app.get('/konto')
+def konto():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+    return {'anvandare': inloggad(), 'saldo': 12500}
+
+
+@app.post('/logout')
+def logout():
+    session.clear()
+    return 'Utloggad!'
+
+
+@app.get('/overfor')
+def formular():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+${BANK_FORM('')}
+
+@app.post('/overfor')
+def overfor():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+    till = request.form['till']
+    belopp = request.form.get('belopp', type=int)
+    return f'{belopp} kr skickat till {till}'
+`,
+    solution: `${BANK_IMPORT}app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+)
+${BANK_ADA}SESSIONER = {}
+
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    hashen = ANVANDARE.get(namn)
+    if hashen is None or not check_password_hash(hashen, request.form['losenord']):
+        return 'Fel namn eller lösenord', 401
+    sid = secrets.token_urlsafe(32)
+    SESSIONER[sid] = namn
+    session['sid'] = sid
+    return 'Inloggad!'
+
+
+def inloggad():
+    return SESSIONER.get(session.get('sid'))
+
+
+@app.get('/konto')
+def konto():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+    return {'anvandare': inloggad(), 'saldo': 12500}
+
+
+@app.post('/logout')
+def logout():
+    SESSIONER.pop(session.get('sid'), None)
+    session.clear()
+    return 'Utloggad!'
+
+
+@app.get('/overfor')
+def formular():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+    session['csrf'] = secrets.token_hex(16)
+${BANK_FORM(`  <input type="hidden" name="csrf" value="{session['csrf']}">\n`)}
+
+@app.post('/overfor')
+def overfor():
+    if inloggad() is None:
+        return {'fel': 'Logga in först'}, 401
+    if not session.get('csrf') or request.form.get('csrf') != session['csrf']:
+        return {'fel': 'Formuläret kom inte från oss'}, 403
+    till = request.form['till']
+    belopp = request.form.get('belopp', type=int)
+    return f'{belopp} kr skickat till {till}'
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Nyckeln är lång och slumpad',
+        code: "len(app.secret_key) >= 32 and app.secret_key != 'banken123'",
+        expected: true,
+      },
+      {
+        description: 'Kakan har HttpOnly, Secure och SameSite=Lax',
+        code: `(lambda h: ['HttpOnly' in h, 'Secure' in h, 'SameSite=Lax' in h])(app.test_client().post('/login', ${BANK_LOGIN}).headers.get('Set-Cookie', ''))`,
+        expected: [true, true, true],
+      },
+      {
+        description: 'Ada ser sitt konto',
+        code: `(lambda k: (k.post('/login', ${BANK_LOGIN}), k.get('/konto').get_json()['saldo'])[1])(app.test_client())`,
+        expected: 12500,
+      },
+      {
+        description: 'En stulen kaka slutar fungera vid utloggning',
+        code: `(lambda a, b: (a.post('/login', ${BANK_LOGIN}), b.set_cookie('session', a.get_cookie('session').value), a.post('/logout'), b.get('/konto').status_code)[-1])(app.test_client(), app.test_client())`,
+        expected: 401,
+        inputs: [],
+      },
+      {
+        description: 'Överföring med rätt token går',
+        code: bankForm(
+          "k.post('/overfor', data={'csrf': m.group(1) if m else '', 'till': 'Bo', 'belopp': '100'}).text",
+        ),
+        expected: '100 kr skickat till Bo',
+      },
+      {
+        description: 'Överföring utan token ger 403',
+        code: bankForm(
+          "k.post('/overfor', data={'till': 'Angriparen', 'belopp': '9999'}).status_code",
+        ),
+        expected: 403,
+      },
+    ],
+    sourceChecks: [
+      {
+        description: 'Läser SECRET_KEY',
+        pattern: /environ\.get\(\s*['"]SECRET_KEY/,
+      },
+    ],
+    request: { path: '/konto' },
   },
 };

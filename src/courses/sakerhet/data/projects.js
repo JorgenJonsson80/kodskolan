@@ -627,6 +627,134 @@ ${INLOGG}    if ROLLER[anvandare] != 'ordforande':
     return {'namn': namn, 'roll': roll}
 `;
 
+// --- Bana 6: Varukorgen ---
+const KORG_HEAD = `import os
+import secrets
+
+from flask import Flask, request, session
+
+app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+
+PRISER = {'mugg': 99, 'kasse': 149, 'mossa': 199}
+`;
+const KORG_1 = `${KORG_HEAD}
+
+@app.post('/korg')
+def lagg_till():
+    produkt = request.form.get('produkt')
+    if produkt not in PRISER:
+        return {'fel': 'Okänd produkt'}, 400
+    session['korg'] = session.get('korg', []) + [produkt]
+    return {'korg': session['korg']}
+`;
+const KORG_2 = `${KORG_1}
+
+@app.get('/korg')
+def visa_korg():
+    korg = session.get('korg', [])
+    return {'korg': korg, 'summa': sum(PRISER[p] for p in korg)}
+`;
+const KORG_3 = KORG_2.replace(
+  "PRISER = {'mugg'",
+  "app.config.update(\n    SESSION_COOKIE_HTTPONLY=True,\n    SESSION_COOKIE_SECURE=True,\n    SESSION_COOKIE_SAMESITE='Lax',\n)\n\nPRISER = {'mugg'",
+);
+const korg = (...produkter) =>
+  `(lambda k: ([k.post('/korg', data={'produkt': p}) for p in ${JSON.stringify(produkter)}], k.get('/korg').get_json())[1])(app.test_client())`;
+
+// --- Bana 6: Logga ut överallt ---
+const ENHETER_HEAD = `import secrets
+
+from flask import Flask, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+app.secret_key = secrets.token_hex(32)
+
+ANVANDARE = {'ada': generate_password_hash('ankor-ar-fina')}
+SESSIONER = {}
+`;
+const ENHETER_1 = `${ENHETER_HEAD}
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    hashen = ANVANDARE.get(namn)
+    if hashen is None or not check_password_hash(hashen, request.form['losenord']):
+        return 'Fel namn eller lösenord', 401
+    sid = secrets.token_urlsafe(32)
+    SESSIONER[sid] = {'namn': namn, 'enhet': request.form.get('enhet', 'okänd')}
+    session['sid'] = sid
+    return 'Inloggad!'
+
+
+def inloggad():
+    return SESSIONER.get(session.get('sid'))
+`;
+const ENHETER_2 = `${ENHETER_1}
+
+@app.get('/enheter')
+def enheter():
+    jag = inloggad()
+    if jag is None:
+        return {'fel': 'Logga in först'}, 401
+    return [s['enhet'] for s in SESSIONER.values() if s['namn'] == jag['namn']]
+`;
+const ENHETER_3 = `${ENHETER_2}
+
+@app.post('/logga-ut-overallt')
+def logga_ut_overallt():
+    jag = inloggad()
+    if jag is None:
+        return {'fel': 'Logga in först'}, 401
+    for sid in [sid for sid, s in SESSIONER.items() if s['namn'] == jag['namn']]:
+        del SESSIONER[sid]
+    session.clear()
+    return 'Utloggad från alla enheter!'
+`;
+const enhet = (klient, namn) =>
+  `${klient}.post('/login', data={'namn': 'ada', 'losenord': 'ankor-ar-fina', 'enhet': '${namn}'})`;
+
+// --- Bana 6: Kontaktformuläret ---
+const KONTAKT_HEAD = `import secrets
+
+from flask import Flask, request, session
+
+app = Flask(__name__)
+app.secret_key = secrets.token_hex(32)
+
+MEDDELANDEN = []
+`;
+const KONTAKT_FORM = `
+
+@app.get('/kontakt')
+def formular():
+    session['csrf'] = secrets.token_hex(16)
+    return f'''<form method="post" action="/kontakt">
+  <input type="hidden" name="csrf" value="{session['csrf']}">
+  <textarea name="text"></textarea>
+  <button>Skicka</button>
+</form>'''
+`;
+const KONTAKT_POST = once => `
+
+@app.post('/kontakt')
+def skicka():
+    token = ${once ? "session.pop('csrf', None)" : "session.get('csrf')"}
+    if not token or request.form.get('csrf') != token:
+        return {'fel': 'Formuläret kom inte från oss'}, 403
+    text = request.form.get('text', '').strip()
+    if not text:
+        return {'fel': 'Skriv något'}, 400
+    MEDDELANDEN.append(text)
+    return 'Tack för ditt meddelande!'
+`;
+const KONTAKT_1 = `${KONTAKT_HEAD}${KONTAKT_FORM}`;
+const KONTAKT_2 = `${KONTAKT_1}${KONTAKT_POST(false)}`;
+const KONTAKT_3 = `${KONTAKT_1}${KONTAKT_POST(true)}`;
+const kontakt = body =>
+  `(lambda k: (lambda m: ${body})(__import__('re').search(r'name="csrf" value="([^"]+)"', k.get('/kontakt').text)))(app.test_client())`;
+
 export const PROJECTS = [
   {
     id: 'proj-anmalan',
@@ -2131,6 +2259,295 @@ export const PROJECTS = [
           method: 'PUT',
           path: '/roll/ola',
           body: '{"roll": "kassor"}',
+        },
+      },
+    ],
+  },
+  {
+    id: 'proj-varukorgen',
+    track: 'sessioner',
+    title: 'Varukorgen',
+    reward: { emoji: '🧺', name: 'Korg' },
+    summary: 'En varukorg i sessionen – med bara det som får stå i en kaka.',
+    steps: [
+      {
+        title: 'Lägg i korgen',
+        why: 'Sessionen är signerad, så kunden kan inte ändra korgen. Men den går att läsa, så den innehåller bara vad som ligger i korgen – aldrig något hemligt.',
+        xp: 15,
+        description: 'Butiken har tre produkter.',
+        task: "Uppgift: `POST /korg` med `produkt` lägger produkten sist i `session['korg']` och svarar `{'korg': …}`. En okänd produkt ger 400.",
+        starterCode: `${KORG_HEAD}\n# Steg 1: lägg i korgen\n`,
+        solution: KORG_1,
+        hints: [
+          "@app.post('/korg')",
+          'if produkt not in PRISER: … 400',
+          "session['korg'] = session.get('korg', []) + [produkt]",
+        ],
+        tests: [
+          {
+            description: 'Två saker i korgen',
+            code: "(lambda k: (k.post('/korg', data={'produkt': 'mugg'}), k.post('/korg', data={'produkt': 'kasse'}).get_json())[1])(app.test_client())",
+            expected: { korg: ['mugg', 'kasse'] },
+          },
+          {
+            description: 'En okänd produkt ger 400',
+            code: "__post('/korg', form={'produkt': 'bil'}).status",
+            expected: 400,
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/korg',
+          kind: 'form',
+          body: 'produkt=mugg',
+        },
+      },
+      {
+        title: 'Summan räknas på servern',
+        why: 'Priserna står på servern och summan räknas ut där, varje gång. Ett pris i sessionen hade kunnat vara gammalt, och ett pris från formuläret hade kunnat vara vad som helst.',
+        xp: 15,
+        description: 'Kunden vill se vad korgen kostar.',
+        task: "Uppgift: `GET /korg` svarar `{'korg': […], 'summa': …}`, där summan räknas ut med `PRISER`.",
+        solution: KORG_2,
+        hints: [
+          "@app.get('/korg')",
+          "korg = session.get('korg', [])",
+          'sum(PRISER[p] for p in korg)',
+        ],
+        tests: [
+          {
+            description: 'Mugg och mössa kostar 298 kr',
+            code: korg('mugg', 'mossa'),
+            expected: { korg: ['mugg', 'mossa'], summa: 298 },
+          },
+          {
+            description: 'En tom korg',
+            code: "__get('/korg').json",
+            expected: { korg: [], summa: 0 },
+          },
+        ],
+        request: { path: '/korg' },
+      },
+      {
+        title: 'Flaggorna på kakan',
+        why: 'HttpOnly, Secure och SameSite=Lax på alla sessionskakor – även när det bara är en varukorg. Det kostar ingenting och stänger flera vägar för en angripare.',
+        xp: 15,
+        description: 'Sist skyddet för kakan.',
+        task: "Uppgift: Sätt `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SECURE=True` och `SESSION_COOKIE_SAMESITE='Lax'` med `app.config.update(…)`.",
+        solution: KORG_3,
+        hints: [
+          'app.config.update(',
+          'SESSION_COOKIE_SECURE=True,',
+          "SESSION_COOKIE_SAMESITE='Lax',",
+        ],
+        tests: [
+          {
+            description: 'Kakan har alla tre flaggorna',
+            code: "(lambda h: ['HttpOnly' in h, 'Secure' in h, 'SameSite=Lax' in h])(app.test_client().post('/korg', data={'produkt': 'mugg'}).headers.get('Set-Cookie', ''))",
+            expected: [true, true, true],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/korg',
+          kind: 'form',
+          body: 'produkt=mugg',
+        },
+      },
+    ],
+  },
+  {
+    id: 'proj-enheter',
+    track: 'sessioner',
+    title: 'Logga ut överallt',
+    reward: { emoji: '📱', name: 'Mobil' },
+    summary:
+      'Se var du är inloggad, och logga ut från alla enheter med en knapp.',
+    steps: [
+      {
+        title: 'En session per enhet',
+        why: 'Varje inloggning får ett eget slumpat id. Servern sparar vem det hör till och på vilken enhet, så att sessionerna går att visa och ta bort.',
+        xp: 15,
+        description: 'Ada loggar in från mobilen och datorn.',
+        task: "Uppgift: `POST /login` sparar `{'namn': …, 'enhet': …}` i `SESSIONER` under ett slumpat `sid`, och lägger `sid` i sessionen. Skriv också `inloggad()`.",
+        starterCode: `${ENHETER_HEAD}\n# Steg 1: logga in\n`,
+        solution: ENHETER_1,
+        hints: [
+          'sid = secrets.token_urlsafe(32)',
+          "SESSIONER[sid] = {'namn': namn, 'enhet': request.form.get('enhet', 'okänd')}",
+          "def inloggad():\n    return SESSIONER.get(session.get('sid'))",
+        ],
+        tests: [
+          {
+            description: 'Två inloggningar ger två sessioner',
+            code: `(${enhet('app.test_client()', 'mobil')}, ${enhet('app.test_client()', 'dator')}, sorted(s['enhet'] for s in SESSIONER.values()))[-1]`,
+            expected: ['dator', 'mobil'],
+            inputs: [],
+          },
+          {
+            description: 'Fel lösenord ger 401',
+            code: "__post('/login', form={'namn': 'ada', 'losenord': 'fel'}).status",
+            expected: 401,
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/login',
+          kind: 'form',
+          body: 'namn=ada&losenord=ankor-ar-fina&enhet=mobil',
+        },
+      },
+      {
+        title: 'Var är jag inloggad?',
+        why: 'En lista över aktiva sessioner gör att användaren själv kan upptäcka en inloggning hen inte känner igen – till exempel en stulen kaka.',
+        xp: 15,
+        description: 'Ada vill se sina enheter.',
+        task: 'Uppgift: `GET /enheter` svarar med en lista med enheterna där den inloggade har en session, eller 401.',
+        solution: ENHETER_2,
+        hints: [
+          'jag = inloggad()',
+          "if s['namn'] == jag['namn']",
+          "return [s['enhet'] for s in SESSIONER.values() if s['namn'] == jag['namn']]",
+        ],
+        tests: [
+          {
+            description: 'Ada ser mobil och dator',
+            code: `(lambda a, b: (${enhet('a', 'mobil')}, ${enhet('b', 'dator')}, sorted(b.get('/enheter').get_json()))[-1])(app.test_client(), app.test_client())`,
+            expected: ['dator', 'mobil'],
+            inputs: [],
+          },
+          {
+            description: 'Utan inloggning blir det 401',
+            code: "__get('/enheter').status",
+            expected: 401,
+          },
+        ],
+        request: { path: '/enheter' },
+      },
+      {
+        title: 'Logga ut överallt',
+        why: 'Alla sessioner som hör till användaren tas bort på servern. Kakor på andra enheter – och stulna kopior – slutar fungera direkt.',
+        xp: 20,
+        description: 'Mobilen är borta. Ada vill logga ut den.',
+        task: "Uppgift: `POST /logga-ut-overallt` tar bort alla den inloggades sessioner i `SESSIONER` och svarar `'Utloggad från alla enheter!'`.",
+        solution: ENHETER_3,
+        hints: [
+          "@app.post('/logga-ut-overallt')",
+          "[sid for sid, s in SESSIONER.items() if s['namn'] == jag['namn']]",
+          'del SESSIONER[sid] för varje – i en kopia av listan',
+        ],
+        tests: [
+          {
+            description: 'Mobilen loggas ut när datorn loggar ut överallt',
+            code: `(lambda a, b: (${enhet('a', 'mobil')}, ${enhet('b', 'dator')}, b.post('/logga-ut-overallt').get_data(as_text=True), a.get('/enheter').status_code)[2:])(app.test_client(), app.test_client())`,
+            expected: ['Utloggad från alla enheter!', 401],
+            inputs: [],
+          },
+        ],
+        request: { method: 'POST', path: '/logga-ut-overallt' },
+      },
+    ],
+  },
+  {
+    id: 'proj-kontakt',
+    track: 'sessioner',
+    title: 'Kontaktformuläret',
+    reward: { emoji: '✉️', name: 'Kuvert' },
+    summary:
+      'Ett kontaktformulär som bara tar emot det som skickats från det egna formuläret – en gång.',
+    steps: [
+      {
+        title: 'Formuläret med en token',
+        why: 'Token skapas när formuläret visas och sparas i sessionen. En annan sajt kan inte läsa formuläret och vet därför inte värdet.',
+        xp: 15,
+        description: 'Kontaktsidan ska ha ett formulär.',
+        task: "Uppgift: `GET /kontakt` lägger `secrets.token_hex(16)` i `session['csrf']` och visar ett formulär med ett dolt fält `csrf` och ett fält `text`.",
+        starterCode: `${KONTAKT_HEAD}\n# Steg 1: formuläret\n`,
+        solution: KONTAKT_1,
+        hints: [
+          "session['csrf'] = secrets.token_hex(16)",
+          `<input type="hidden" name="csrf" value="{session['csrf']}">`,
+          "return f'''<form method=\"post\" action=\"/kontakt\">…</form>'''",
+        ],
+        tests: [
+          {
+            description: 'Formuläret har samma token som sessionen',
+            code: "(lambda k: (lambda html: __import__('re').search(r'name=\"csrf\" value=\"([^\"]+)\"', html) is not None and 'name=\"text\"' in html)(k.get('/kontakt').text))(app.test_client())",
+            expected: true,
+          },
+        ],
+        request: { path: '/kontakt' },
+      },
+      {
+        title: 'Ta emot meddelandet',
+        why: 'Ingen token, eller fel token, betyder att formuläret inte kom från sajten. Då nekas det innan något annat händer.',
+        xp: 15,
+        description: 'Nu ska meddelandena tas emot.',
+        task: "Uppgift: `POST /kontakt` svarar 403 om token saknas eller är fel, och 400 om texten är tom. Annars sparas texten i `MEDDELANDEN` och svaret blir `'Tack för ditt meddelande!'`.",
+        solution: KONTAKT_2,
+        hints: [
+          "token = session.get('csrf')",
+          "if not token or request.form.get('csrf') != token:",
+          'MEDDELANDEN.append(text)',
+        ],
+        tests: [
+          {
+            description: 'Med rätt token tas meddelandet emot',
+            code: kontakt(
+              "k.post('/kontakt', data={'csrf': m.group(1) if m else '', 'text': 'Hej!'}).get_data(as_text=True)",
+            ),
+            expected: 'Tack för ditt meddelande!',
+            inputs: [],
+          },
+          {
+            description: 'Utan token blir det 403',
+            code: kontakt(
+              "k.post('/kontakt', data={'text': 'Spam'}).status_code",
+            ),
+            expected: 403,
+          },
+          {
+            description: 'En tom text ger 400',
+            code: kontakt(
+              "k.post('/kontakt', data={'csrf': m.group(1) if m else '', 'text': '  '}).status_code",
+            ),
+            expected: 400,
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/kontakt',
+          kind: 'form',
+          body: 'text=Hej',
+        },
+      },
+      {
+        title: 'En token, en gång',
+        why: 'Med session.pop försvinner token när den används. Samma formulär kan inte skickas två gånger, och en token som läckt går inte att använda igen.',
+        xp: 20,
+        description: 'Sist: varje token ska bara fungera en gång.',
+        task: "Uppgift: Ta token ur sessionen med `session.pop('csrf', None)` när ett meddelande tas emot, så att samma token ger 403 nästa gång.",
+        solution: KONTAKT_3,
+        hints: [
+          "token = session.pop('csrf', None)",
+          'pop tar bort värdet och ger det samtidigt.',
+          'Resten är som förut.',
+        ],
+        tests: [
+          {
+            description: 'Samma token två gånger: andra ger 403',
+            code: kontakt(
+              "[k.post('/kontakt', data={'csrf': m.group(1) if m else '', 'text': 'Hej!'}).status_code for _ in range(2)]",
+            ),
+            expected: [200, 403],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/kontakt',
+          kind: 'form',
+          body: 'text=Hej',
         },
       },
     ],

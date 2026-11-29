@@ -115,4 +115,29 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'sessioner',
+    title: 'Sessioner och cookies',
+    teaches: [
+      'signerade kakor',
+      'secret_key',
+      'session hijacking',
+      'server-side sessions',
+      'HttpOnly, Secure, SameSite',
+      'CSRF-token',
+    ],
+    reward: { emoji: '🍪', name: 'Kakburk' },
+    canBuild:
+      'en inloggning där en stulen kaka inte räcker, och där andra sajter inte kan skicka formulär i ditt namn',
+    docs: [
+      {
+        title: 'Sessions (Flask)',
+        url: 'https://flask.palletsprojects.com/en/stable/quickstart/#sessions',
+      },
+      {
+        title: 'CSRF (PortSwigger)',
+        url: 'https://portswigger.net/web-security/csrf',
+      },
+    ],
+  },
 ];

@@ -88,4 +88,21 @@ export const RESOURCES = {
       video: 'mass assignment vulnerability explained',
     },
   ],
+  sessioner: [
+    {
+      topic: 'Sessioner och kakor',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html',
+      video: 'session cookies explained httponly secure samesite',
+    },
+    {
+      topic: 'CSRF',
+      read: 'https://portswigger.net/web-security/csrf',
+      video: 'csrf attack explained',
+    },
+    {
+      topic: 'Flasks secret_key',
+      read: 'https://flask.palletsprojects.com/en/stable/config/#SECRET_KEY',
+      video: 'flask secret key session cookie',
+    },
+  ],
 };

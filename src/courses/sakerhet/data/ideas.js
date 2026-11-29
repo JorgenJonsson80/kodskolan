@@ -208,6 +208,46 @@ export const IDEAS = [
     ],
     extra: 'Låt länken gälla i bara sju dagar med datetime.',
   },
+  {
+    id: 'idea-kakmonstret',
+    track: 'sessioner',
+    emoji: '🍪',
+    title: 'Kakmonstret',
+    summary: 'Ett verktyg som läser vad som står i en Flask-kaka.',
+    goals: [
+      'Skriv en funktion las_kaka(kaka) som avkodar innehållet med base64 och json.',
+      'Prova den på kakor från tre olika appar du byggt.',
+      'Hitta något i en av dem som inte borde stå i en kaka, och flytta det till servern.',
+    ],
+    extra:
+      'Börjar kakan med en punkt är innehållet komprimerat med zlib. Klarar din funktion det?',
+  },
+  {
+    id: 'idea-csrf-sidan',
+    track: 'sessioner',
+    emoji: '🎣',
+    title: 'Den elaka sidan',
+    summary: 'Bygg CSRF-angreppet från angriparens håll.',
+    goals: [
+      'Gör en route /elak som svarar med ett formulär som skickas till /overfor av sig självt (onload).',
+      'Se i 📮 hur formuläret ser ut, och fundera på vad som händer om offret är inloggat.',
+      'Lägg till en CSRF-token i /overfor och förklara varför den elaka sidan inte kan få tag på den.',
+    ],
+    extra: 'Läs om headern Sec-Fetch-Site. Hur kan den hjälpa mot CSRF?',
+  },
+  {
+    id: 'idea-utgang',
+    track: 'sessioner',
+    emoji: '⏳',
+    title: 'Sessioner som går ut',
+    summary: 'Låt sessionerna på servern gälla en begränsad tid.',
+    goals: [
+      'Spara när varje session skapades med time.time() i SESSIONER.',
+      'Låt inloggad() ge None för sessioner som är äldre än 30 minuter, och ta bort dem.',
+      'Förläng tiden varje gång användaren gör något.',
+    ],
+    extra: 'Lägg till en absolut gräns: max 12 timmar, hur aktiv man än är.',
+  },
 ];
 
 const goalLines = idea =>

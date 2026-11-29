@@ -261,4 +261,46 @@ export const QUIZ = {
         "<= kollar om alla nycklar finns i TILLATNA. 'roll' gör inte det, så svaret är False – och profilen ska svara 400.",
     },
   ],
+  sessioner: [
+    {
+      question:
+        'Flasks session ligger i en signerad kaka. Vad betyder signerad?',
+      options: [
+        'Servern märker om kakan ändrats, men vem som helst kan läsa den',
+        'Ingen kan läsa vad som står i kakan',
+        'Kakan försvinner när webbläsaren stängs',
+        'Kakan kan bara skickas över HTTPS',
+      ],
+      explain:
+        'Signerad är inte samma sak som krypterad. Innehållet är base64, så lägg aldrig något hemligt i sessionen.',
+    },
+    {
+      question: 'Vad kan en angripare göra som vet appens secret_key?',
+      options: [
+        'Förfalska en session för vilken användare som helst',
+        'Läsa databasen',
+        'Ingenting, nyckeln används bara för kakan',
+        'Byta lösenord på servern',
+      ],
+      explain:
+        'Med nyckeln blir en förfalskad kaka äkta. Därför ska nyckeln vara lång, slumpad och ligga i en miljövariabel.',
+    },
+    {
+      question: 'Vilken flagga hindrar JavaScript från att läsa kakan?',
+      options: ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/'],
+      explain:
+        'HttpOnly gör att document.cookie inte ser kakan, så en XSS kan inte stjäla den. Secure gäller HTTPS och SameSite andra sajter.',
+    },
+    {
+      question: 'Vad skyddar en CSRF-token mot?',
+      options: [
+        'Att en annan sajt skickar formulär i den inloggades namn',
+        'Att någon läser lösenordet',
+        'Att någon gissar adresser',
+        'Att formuläret skickas två gånger av misstag',
+      ],
+      explain:
+        'Den elaka sajten kan få webbläsaren att skicka formuläret, men den kan inte läsa sajtens formulär och vet därför inte token.',
+    },
+  ],
 };

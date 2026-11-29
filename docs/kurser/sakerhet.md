@@ -61,7 +61,7 @@ JSON, så `'ö' in svar.text` blir fel.
 | 3 | `xss` | XSS ✅ | ett kommentarsfält där skript körs hos alla som läser, stored och reflected XSS | Jinjas autoescape, varför `\|safe` och `Markup` är farliga, Content-Security-Policy |
 | 4 | `losenord` | Lösenord ✅ | en läckt tabell som knäcks med en ordlista, brute force | hash med salt (`generate_password_hash`), varför sha256 är för snabbt, rate limiting |
 | 5 | `behorighet` | Behörighet ✅ | `/konto/42` → `/konto/43` (IDOR), adminsidan utan att vara admin | servern kollar ägaren varje gång, en dold knapp är inget skydd, minsta behörighet |
-| 6 | `sessioner` | Sessioner och cookies | en session som stjäls via XSS, CSRF från en annan sida | HttpOnly, Secure och SameSite, CSRF-token, utloggning som gäller på servern |
+| 6 | `sessioner` | Sessioner och cookies ✅ | en session som stjäls via XSS, CSRF från en annan sida | HttpOnly, Secure och SameSite, CSRF-token, utloggning som gäller på servern |
 | 7 | `lackor` | Hemligheter och läckor | en API-nyckel i koden och i Git-historiken, `../` i en filväg, felsidan i debug-läge | miljövariabler, `.gitignore`, aldrig `debug=True` i produktion, beroenden med kända sårbarheter |
 | 8 | `ai` | AI-appar | prompt injection, gömda instruktioner i ett dokument (en låtsasmodell som i Koda med AI) | modellens svar är också input, inga hemligheter i prompten. Slutprojekt: granska en hel app med fem gömda hål |
 
