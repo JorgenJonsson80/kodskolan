@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessSummary, hasAccess, isPaidTrack } from './access';
+import { accessLine, accessSummary, hasAccess, isPaidTrack } from './access';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const LATER = '2026-12-10T12:00:00Z';
@@ -67,5 +67,34 @@ describe('accessSummary', () => {
       { courseId: '*', until: new Date(LATER), source: 'code', code: 'PINK' },
       { courseId: 'sql', until: null, source: 'stripe', code: null },
     ]);
+  });
+});
+
+describe('accessLine', () => {
+  it('visar tillgången till alla kurser, med koden', () => {
+    expect(accessLine([])).toBeNull();
+    expect(accessLine(null)).toBeNull();
+    expect(
+      accessLine([
+        { course_id: 'sql', valid_until: null, source: 'stripe', code: null },
+        { course_id: '*', valid_until: LATER, source: 'code', code: 'PINK' },
+      ]),
+    ).toEqual({
+      icon: '🎟️',
+      text: 'Full tillgång till och med 10 december 2026',
+      code: 'PINK',
+    });
+    expect(
+      accessLine([{ course_id: '*', valid_until: null, source: 'admin' }]),
+    ).toEqual({ icon: '🔑', text: 'Full tillgång, för alltid', code: null });
+  });
+
+  it('räknar kurserna när ingen gäller alla', () => {
+    expect(
+      accessLine([
+        { course_id: 'sql', valid_until: null, source: 'stripe' },
+        { course_id: 'python', valid_until: null },
+      ]),
+    ).toEqual({ icon: '💳', text: 'Full tillgång i 2 kurser', code: null });
   });
 });

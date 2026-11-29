@@ -628,6 +628,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Full tillgång i kontorutan, t.ex. från en kod. */
+.account-access {
+  margin: 4px 0;
+}
+
 /* Extra förklaring för nybörjare */
 
 .lesson-explain {

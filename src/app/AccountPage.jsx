@@ -6,8 +6,10 @@ import { errorText, MIN_PASSWORD } from '../core/lib/authText';
 import { NEW_PASSWORD, useAccount } from '../core/lib/useAccount';
 import { useAccess } from '../core/lib/useAccess';
 import {
+  accessDateText,
   accessSummary,
   CODE_PARAM,
+  SOURCE_ICON,
   PRICE_TEXT,
   PENDING_CODE_KEY,
 } from '../core/lib/access';
@@ -86,16 +88,8 @@ function PasswordForm({ account }) {
   );
 }
 
-const dateText = date =>
-  date.toLocaleDateString('sv-SE', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-// Varifrån tillgången kommer (source från my_access), så att den som löst
-// in en kod ser att det är koden som öppnat banorna.
-const SOURCE_ICON = { code: '🎟️', stripe: '💳', admin: '🔑' };
+// Efter tiden: varifrån tillgången kommer, om det inte är en kod (den
+// visas med namn).
 const SOURCE_TEXT = { stripe: ' – köpt', admin: ' – du är admin' };
 
 const courseName = courseId =>
@@ -197,7 +191,9 @@ function AccessSection({ account }) {
                 <li key={`access-${courseId}`}>
                   <span aria-hidden="true">{SOURCE_ICON[source] ?? '✓'}</span>{' '}
                   <strong>{courseName(courseId)}</strong>
-                  {until ? ` till och med ${dateText(until)}` : ', för alltid'}
+                  {until
+                    ? ` till och med ${accessDateText(until)}`
+                    : ', för alltid'}
                   {source === 'code' && usedCode ? (
                     <>
                       , med koden <strong>{usedCode}</strong>

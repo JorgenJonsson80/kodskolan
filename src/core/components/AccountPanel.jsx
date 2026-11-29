@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { accessLine } from '../lib/access';
 import { errorText, MIN_PASSWORD } from '../lib/authText';
 
 const statusText = {
@@ -186,13 +187,31 @@ function SignInForm({ account, compact }) {
 // Inloggning med Google, lösenord eller en länk i mejlet. Utan inloggning
 // sparas allt bara i den här webbläsaren.
 // compact: bara formuläret, när rutan runt redan förklarar varför.
-export default function AccountPanel({ account, onSignOut, compact = false }) {
+// access: raderna från my_access (useAccess), så att den som löst in en kod
+// eller köpt ser sin tillgång direkt. Utan den visas ingen rad om den.
+export default function AccountPanel({
+  account,
+  onSignOut,
+  compact = false,
+  access = null,
+}) {
   if (!account.isAvailable) return null;
 
   if (account.user) {
+    const line = accessLine(access);
     return (
       <section className="card account-panel" aria-label="Ditt konto">
         <p className="account-email">☁️ {account.user.email}</p>
+        {line && (
+          <p className="account-access">
+            <span aria-hidden="true">{line.icon}</span> {line.text}
+            {line.code && (
+              <>
+                , med koden <strong>{line.code}</strong>
+              </>
+            )}
+          </p>
+        )}
         <p
           className={
             account.status === 'error'

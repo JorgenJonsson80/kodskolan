@@ -57,3 +57,36 @@ export function accessSummary(access) {
   }
   return [...byCourse.values()];
 }
+
+// Ikonen för varifrån tillgången kommer, på Mitt konto och i kontorutan.
+export const SOURCE_ICON = { code: '🎟️', stripe: '💳', admin: '🔑' };
+
+export const accessDateText = date =>
+  date.toLocaleDateString('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+// En rad om den fulla tillgången till kontorutan, eller null utan någon.
+// Tillgång till alla kurser går före en enskild kurs.
+export function accessLine(access) {
+  if (!access?.length) return null;
+  const summary = accessSummary(access);
+  const all = summary.find(item => item.courseId === '*');
+  if (!all) {
+    const count = summary.length;
+    return {
+      icon: SOURCE_ICON[summary[0].source] ?? '✓',
+      text: `Full tillgång i ${count} ${count === 1 ? 'kurs' : 'kurser'}`,
+      code: null,
+    };
+  }
+  return {
+    icon: SOURCE_ICON[all.source] ?? '✓',
+    text: all.until
+      ? `Full tillgång till och med ${accessDateText(all.until)}`
+      : 'Full tillgång, för alltid',
+    code: all.source === 'code' ? all.code : null,
+  };
+}

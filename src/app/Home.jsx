@@ -11,6 +11,7 @@ import {
 import { fetchMyDiplomas } from '../core/lib/diplomas';
 import { LAST_COURSE_KEY } from '../core/lib/storage';
 import { supabase } from '../core/lib/supabase';
+import { useAccess } from '../core/lib/useAccess';
 import { useAccount } from '../core/lib/useAccount';
 import { useActivity } from '../core/lib/useActivity';
 import DailyGoal from '../core/components/DailyGoal';
@@ -111,6 +112,7 @@ export default function Home() {
   const activity = useActivity(account.user);
   const cloud = useCloudCompleted(account.user?.id ?? null);
   const diplomas = useMyDiplomas(account.user?.id ?? null);
+  const { access } = useAccess(account.user);
   // Ökar vid utloggning, så att räkningen läses om från webbläsaren
   // efter att den tömts.
   const [, setSignOuts] = useState(0);
@@ -157,6 +159,7 @@ export default function Home() {
       <AccountPanel
         account={{ ...account, status }}
         onSignOut={handleSignOut}
+        access={access}
       />
     </div>
   );

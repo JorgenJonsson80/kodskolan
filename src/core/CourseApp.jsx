@@ -560,7 +560,11 @@ function Academy({ course }) {
         <div className="academy-layout">
           <aside aria-label="Banor och progression">
             {showAccountPanel && (
-              <AccountPanel account={account} onSignOut={handleSignOut} />
+              <AccountPanel
+                account={account}
+                onSignOut={handleSignOut}
+                access={access}
+              />
             )}
             <HeroCard
               growth={growth}
