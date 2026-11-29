@@ -291,6 +291,49 @@ export const IDEAS = [
     extra:
       'Spara de senaste tio felen med id i en lista, och visa dem på en adminsida.',
   },
+  {
+    id: 'idea-lura-modellen',
+    track: 'ai',
+    emoji: '🎯',
+    title: 'Lura modellen',
+    summary:
+      'Hitta nya sätt att lura en modell – och bygg en som är svårare att lura.',
+    goals: [
+      'Skriv tio olika angrepp mot en sammanfattning: på engelska, med stora bokstäver, utspridda över flera rader …',
+      'Kör dem mot modellen.py och räkna hur många som lyckas.',
+      'Skriv en egen fraga_modellen som klarar fler av dem, och fundera på varför den aldrig blir helt säker.',
+    ],
+    extra: 'Hitta ett angrepp som lurar även din nya modell.',
+  },
+  {
+    id: 'idea-kanarie',
+    track: 'ai',
+    emoji: '🐤',
+    title: 'Kanariefågeln',
+    summary:
+      'Märk prompten med ett hemligt ord och stoppa svar som läcker den.',
+    goals: [
+      'Lägg ett slumpat ord från secrets.token_hex(8) i instruktionen.',
+      'Kolla varje svar från modellen: står ordet där har prompten läckt.',
+      'Svara då med ett fel i stället, och skriv ut en varning i loggen.',
+    ],
+    extra: 'Räkna hur många läckor som stoppats och visa det på /status.',
+  },
+  {
+    id: 'idea-loggbok',
+    track: 'ai',
+    emoji: '📒',
+    title: 'Agentens loggbok',
+    summary:
+      'Spara allt en AI-agent försöker göra, så att det går att granska efteråt.',
+    goals: [
+      'Gör en agent med två verktyg, ett ofarligt och ett som kräver bekräftelse.',
+      'Spara varje verktygsanrop i en lista: tid, verktyg, argument och om det bekräftades.',
+      'Visa loggen på GET /logg, med de nekade försöken först.',
+    ],
+    extra:
+      'Stoppa agenten helt om den försöker använda ett okänt verktyg tre gånger.',
+  },
 ];
 
 const goalLines = idea =>

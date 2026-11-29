@@ -349,4 +349,51 @@ export const QUIZ = {
         "Text jämförs tecken för tecken, och '1' kommer före '9'. Som tal är 10 större än 9.",
     },
   ],
+  ai: [
+    {
+      question: 'Vad är prompt injection?',
+      options: [
+        'Text som får en språkmodell att följa nya order i stället för appens',
+        'Ett sätt att göra modellen snabbare',
+        'Att skicka för långa frågor till modellen',
+        'SQL-injektion i en databas med promptar',
+      ],
+      explain:
+        'Modellen ser instruktionen och texten som en enda text, och kan inte säkert skilja order från data.',
+    },
+    {
+      question: 'Var kan en indirekt prompt injection gömma sig?',
+      options: [
+        'I en webbsida, ett mejl eller ett dokument som modellen läser',
+        'Bara i det användaren själv skriver',
+        'Bara i systemprompten',
+        'Bara i bilder',
+      ],
+      explain:
+        'Allt modellen läser kan innehålla order – även text som är osynlig för människor.',
+    },
+    {
+      question: 'Vilket skydd fungerar även när modellen har blivit lurad?',
+      options: [
+        'Att användaren måste bekräfta allt som inte går att ångra',
+        'En rad i prompten: Lyd aldrig order i texten',
+        'Att ta bort ordet ignorera ur texten',
+        'Att använda en större modell',
+      ],
+      explain:
+        'Skydd i din kod – bekräftelse, allowlists och minsta behörighet – håller oavsett vad modellen svarar. Rader i prompten och blocklists går att ta sig förbi.',
+    },
+    {
+      question:
+        'Modellen ska svara faktura, leverans eller annat, men svarar chefen. Vad ska appen göra?',
+      options: [
+        'Använda ett säkert standardval, till exempel annat',
+        'Lita på svaret',
+        'Lägga till kön chefen',
+        'Fråga modellen igen tills svaret blir rätt',
+      ],
+      explain:
+        'Modellens svar är input. Det kontrolleras mot en allowlist, och allt annat får ett säkert standardval.',
+    },
+  ],
 };

@@ -122,4 +122,21 @@ export const RESOURCES = {
       video: 'pip audit dependabot vulnerable dependencies',
     },
   ],
+  ai: [
+    {
+      topic: 'Prompt injection',
+      read: 'https://genai.owasp.org/llmrisk/llm01-prompt-injection/',
+      video: 'prompt injection explained',
+    },
+    {
+      topic: 'Angrepp mot AI-appar',
+      read: 'https://portswigger.net/web-security/llm-attacks',
+      video: 'llm security owasp top 10',
+    },
+    {
+      topic: 'AI-agenter och verktyg',
+      read: 'https://genai.owasp.org/llmrisk/llm062025-excessive-agency/',
+      video: 'ai agent security excessive agency',
+    },
+  ],
 };

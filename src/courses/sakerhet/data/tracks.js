@@ -165,4 +165,29 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'ai',
+    title: 'AI-appar',
+    teaches: [
+      'prompt injection',
+      'systemprompt',
+      'indirect prompt injection',
+      'AI-agenter',
+      'människan bestämmer',
+      'slutprojektet',
+    ],
+    reward: { emoji: '🧠', name: 'Hjärna' },
+    canBuild:
+      'en AI-app där en lurad modell inte kan läcka, radera eller ta sig förbi dina kontroller',
+    docs: [
+      {
+        title: 'OWASP Top 10 for LLM Applications',
+        url: 'https://genai.owasp.org/llm-top-10/',
+      },
+      {
+        title: 'LLM attacks (PortSwigger)',
+        url: 'https://portswigger.net/web-security/llm-attacks',
+      },
+    ],
+  },
 ];

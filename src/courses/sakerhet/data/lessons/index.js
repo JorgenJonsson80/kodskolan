@@ -1,3 +1,4 @@
+import { AI } from './ai';
 import { ANGRIPARE } from './angripare';
 import { BEHORIGHET } from './behorighet';
 import { BOSSES } from './bossar';
@@ -24,4 +25,6 @@ export const LESSONS = [
   BOSSES.sessioner,
   ...LACKOR,
   BOSSES.lackor,
+  ...AI,
+  BOSSES.ai,
 ];
