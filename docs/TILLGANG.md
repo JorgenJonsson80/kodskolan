@@ -7,7 +7,9 @@ aldrig skapa dem.
 ## En gång: kör migrationen
 
 Kör `supabase/migrations/20261110000000_access.sql` i SQL Editor. Den
-går att köra igen utan att något försvinner.
+går att köra igen utan att något försvinner. Kör sedan
+`20261129000000_access_source.sql`, så att Mitt konto visar vilken kod
+tillgången kommer från ("med koden PINK-2026").
 
 ## Gör dig själv till admin
 
@@ -33,7 +35,7 @@ values ('TESTA-2026', 30, 20, '2027-01-01', 'Testare hösten 2026');
 - `days` null betyder att tillgången gäller för alltid.
 - `max_uses` och `redeem_by` null betyder att det inte finns något tak.
 
-Skicka länken `https://jorgenjonsson80.github.io/kodskolan/konto?kod=TESTA-2026`.
+Skicka länken `https://kodskolan.nu/konto?kod=TESTA-2026`.
 Den som öppnar den loggar in och trycker på Lös in koden.
 
 ## Ge en person tillgång direkt, utan kod

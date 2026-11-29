@@ -17,8 +17,8 @@ export const FREE_TRACKS = 2;
 export const CODE_PARAM = 'kod';
 export const PENDING_CODE_KEY = 'kodskolan-kod';
 
-// access är raderna från my_access(): { course_id, valid_until }, där
-// course_id '*' betyder alla kurser.
+// access är raderna från my_access(): { course_id, valid_until, source,
+// code }, där course_id '*' betyder alla kurser.
 export function hasAccess(access, courseId, now = new Date()) {
   return access.some(
     row =>
@@ -36,17 +36,24 @@ export function isPaidTrack(
   return paywall && index >= freeTracks && !hasAccess(access, courseId);
 }
 
-// Hur länge tillgången gäller, för Mitt konto. Den som räcker längst per
-// kurs. null betyder för alltid.
+// Hur länge tillgången gäller och varifrån den kommer, för Mitt konto. Den
+// som räcker längst per kurs. until null betyder för alltid. source är
+// 'code' (med code), 'stripe', 'manual' eller 'admin' – eller null från en
+// databas där migrationen _access_source.sql inte körts än.
 export function accessSummary(access) {
   const byCourse = new Map();
   for (const row of access) {
     const previous = byCourse.get(row.course_id);
-    if (previous === null) continue;
-    const until = row.valid_until && new Date(row.valid_until);
-    if (!until || previous === undefined || until > previous) {
-      byCourse.set(row.course_id, until);
+    if (previous && previous.until === null) continue;
+    const until = row.valid_until ? new Date(row.valid_until) : null;
+    if (!until || !previous || until > previous.until) {
+      byCourse.set(row.course_id, {
+        courseId: row.course_id,
+        until,
+        source: row.source ?? null,
+        code: row.code ?? null,
+      });
     }
   }
-  return [...byCourse].map(([courseId, until]) => ({ courseId, until }));
+  return [...byCourse.values()];
 }

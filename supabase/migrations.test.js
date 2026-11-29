@@ -422,6 +422,29 @@ describe('tillgång', () => {
     expect(await myAccess()).toEqual([]);
   });
 
+  it('säger med vilken kod, men lämnar inte ut köpets id', async () => {
+    await db.exec(
+      `insert into entitlements (user_id, course_id, source, ref) values ('${ANNA}', 'sql', 'stripe', 'cs_test_hemligt')`,
+    );
+    await as(ANNA);
+    await redeem('TESTA');
+    const sources = async () =>
+      (
+        await db.query(
+          'select course_id, source, code from public.my_access() order by 1',
+        )
+      ).rows;
+    expect(await sources()).toEqual([
+      { course_id: '*', source: 'code', code: 'TESTA' },
+      { course_id: 'sql', source: 'stripe', code: null },
+    ]);
+    await db.exec(`reset role; insert into admins values ('${BO}')`);
+    await as(BO);
+    expect(await sources()).toEqual([
+      { course_id: '*', source: 'admin', code: null },
+    ]);
+  });
+
   it('ingen kan ge sig själv tillgång eller se andras', async () => {
     await as(ANNA);
     await redeem('PYTHON');

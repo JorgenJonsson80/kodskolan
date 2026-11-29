@@ -50,8 +50,22 @@ describe('accessSummary', () => {
         { course_id: 'python', valid_until: LATER },
       ]),
     ).toEqual([
-      { courseId: '*', until: new Date(LATER) },
-      { courseId: 'python', until: null },
+      { courseId: '*', until: new Date(LATER), source: null, code: null },
+      { courseId: 'python', until: null, source: null, code: null },
+    ]);
+  });
+
+  it('säger varifrån tillgången kommer, från raden som räcker längst', () => {
+    expect(
+      accessSummary([
+        { course_id: '*', valid_until: LATER, source: 'code', code: 'PINK' },
+        { course_id: '*', valid_until: EARLIER, source: 'code', code: 'TESTA' },
+        { course_id: 'sql', valid_until: LATER, source: 'code', code: 'SQL' },
+        { course_id: 'sql', valid_until: null, source: 'stripe', code: null },
+      ]),
+    ).toEqual([
+      { courseId: '*', until: new Date(LATER), source: 'code', code: 'PINK' },
+      { courseId: 'sql', until: null, source: 'stripe', code: null },
     ]);
   });
 });

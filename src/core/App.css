@@ -2301,6 +2301,13 @@
   line-height: 1.6;
 }
 
+/* Tillgången på Mitt konto: ikonen (🎟️ kod, 💳 köp) i stället för punkten. */
+.access-list {
+  list-style: none;
+  padding-left: 0;
+  line-height: 1.6;
+}
+
 .danger-button {
   border-color: var(--error);
   color: var(--error);

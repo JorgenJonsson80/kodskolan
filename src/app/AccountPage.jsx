@@ -93,6 +93,11 @@ const dateText = date =>
     year: 'numeric',
   });
 
+// Varifrån tillgången kommer (source från my_access), så att den som löst
+// in en kod ser att det är koden som öppnat banorna.
+const SOURCE_ICON = { code: '🎟️', stripe: '💳', admin: '🔑' };
+const SOURCE_TEXT = { stripe: ' – köpt', admin: ' – du är admin' };
+
 const courseName = courseId =>
   courseId === '*'
     ? 'Alla kurser'
@@ -141,6 +146,7 @@ function AccessSection({ account }) {
   const [code, setCode] = useState(initialCode);
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
+  const [redeemed, setRedeemed] = useState(null);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -152,6 +158,7 @@ function AccessSection({ account }) {
       setState('idle');
     } else {
       writeJson(PENDING_CODE_KEY, null);
+      setRedeemed(code.trim().toUpperCase());
       setCode('');
       setState('saved');
     }
@@ -185,11 +192,19 @@ function AccessSection({ account }) {
               Du har de gratis banorna. Har du en kod kan du skriva in den här.
             </p>
           ) : (
-            <ul>
-              {summary.map(({ courseId, until }) => (
+            <ul className="access-list">
+              {summary.map(({ courseId, until, source, code: usedCode }) => (
                 <li key={`access-${courseId}`}>
+                  <span aria-hidden="true">{SOURCE_ICON[source] ?? '✓'}</span>{' '}
                   <strong>{courseName(courseId)}</strong>
                   {until ? ` till och med ${dateText(until)}` : ', för alltid'}
+                  {source === 'code' && usedCode ? (
+                    <>
+                      , med koden <strong>{usedCode}</strong>
+                    </>
+                  ) : (
+                    SOURCE_TEXT[source]
+                  )}
                 </li>
               ))}
             </ul>
@@ -232,7 +247,12 @@ function AccessSection({ account }) {
               {buyError && <p className="feedback-error">{buyError}</p>}
             </div>
           )}
-          {state === 'saved' && <p role="status">✓ Klart! Koden är inlöst.</p>}
+          {state === 'saved' && (
+            <p role="status">
+              ✓ Klart! Koden <strong>{redeemed}</strong> är inlöst. Banorna
+              öppnas i kurserna direkt.
+            </p>
+          )}
           <form className="password-form" onSubmit={handleSubmit}>
             <input
               required
