@@ -7,7 +7,8 @@ Python-kursen och de första banorna i Flask (routes, formulär, sqlite3).
 
 Id `sakerhet`, adressen `/sakerhet`, `storagePrefix` `kodskolan-sakerhet-`,
 övningarnas id börjar med banans id. `plannedTracks: 8`, `freeTracks: 2`
-(Tänk som en angripare och SQL-injektion är gratis).
+(Tänk som en angripare och SQL-injektion är gratis, XSS och resten
+kräver tillgång).
 
 ## Körningen
 
@@ -38,6 +39,12 @@ Varje bana följer samma upplägg:
   `'AssertionError'`).
 - **Bossen:** en app med flera hål och inga ledtrådar.
 
+Förhandsvisningen under 📮 Svaret kör skript i den här kursen
+(`ResponseView` med `scripts`: `sandbox="allow-scripts"`, aldrig
+`allow-same-origin`), så att ett XSS-angrepp syns på riktigt. Iframen har
+ingen origin och kommer inte åt sajten, kontot eller localStorage.
+Flask-kursen har kvar `sandbox=""`.
+
 JSON-svar läses med `svar.json`: Flask skriver å, ä och ö som `\u00e5` i
 JSON, så `'ö' in svar.text` blir fel.
 
@@ -47,7 +54,7 @@ JSON, så `'ö' in svar.text` blir fel.
 | -- | -- | -- | -- | -- |
 | 1 | `angripare` | Tänk som en angripare ✅ | egna anrop med `test_client`, en produkt som inte länkas, ett dolt prisfält, en header, minus i antal | servern bestämmer, priset från servern, allowlist med `type=int` och `1 <= antal <= 10`, ett säkerhetstest |
 | 2 | `injektion` | SQL-injektion ✅ | ett citattecken, `' OR 1=1 --`, `admin' --`, `UNION SELECT` | `?`, `type=int`, allowlist för `ORDER BY`, ett säkerhetstest |
-| 3 | `xss` | XSS | ett kommentarsfält där skript körs hos alla som läser, stored och reflected XSS | Jinjas autoescape, varför `\|safe` och `Markup` är farliga, Content-Security-Policy |
+| 3 | `xss` | XSS ✅ | ett kommentarsfält där skript körs hos alla som läser, stored och reflected XSS | Jinjas autoescape, varför `\|safe` och `Markup` är farliga, Content-Security-Policy |
 | 4 | `losenord` | Lösenord | en läckt tabell som knäcks med en ordlista, brute force | hash med salt (`generate_password_hash`), varför sha256 är för snabbt, rate limiting |
 | 5 | `behorighet` | Behörighet | `/konto/42` → `/konto/43` (IDOR), adminsidan utan att vara admin | servern kollar ägaren varje gång, en dold knapp är inget skydd, minsta behörighet |
 | 6 | `sessioner` | Sessioner och cookies | en session som stjäls via XSS, CSRF från en annan sida | HttpOnly, Secure och SameSite, CSRF-token, utloggning som gäller på servern |

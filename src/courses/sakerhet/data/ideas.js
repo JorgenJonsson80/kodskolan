@@ -88,6 +88,45 @@ export const IDEAS = [
     ],
     extra: 'Gör om loopen till en test_-funktion med assert.',
   },
+  {
+    id: 'idea-payloadgalleriet',
+    track: 'xss',
+    emoji: '🎭',
+    title: 'Payload-galleriet',
+    summary: 'Samla XSS-angrepp och se vilka som tar sig förbi olika skydd.',
+    goals: [
+      'Skriv en lista med fem angrepp: script, img med onerror, svg med onload, stora bokstäver och en javascript:-länk.',
+      'Gör tre versioner av en sökning: utan skydd, med en blocklist och med escape.',
+      'Kör alla angrepp mot alla tre i en loop och skriv ut vilka som lyckas.',
+    ],
+    extra: 'Prova sökningen med 📮 och se angreppen köras i förhandsvisningen.',
+  },
+  {
+    id: 'idea-fetstil',
+    track: 'xss',
+    emoji: '✍️',
+    title: 'Fet stil, säkert',
+    summary: 'Låt besökarna skriva *fet* text utan att släppa in HTML.',
+    goals: [
+      'Gör en gästbok där inläggen visas med en mall.',
+      'Escapa inlägget först, och gör sedan om *ord* till <b>ord</b>.',
+      'Kolla att <script> fortfarande blir text.',
+    ],
+    extra: 'Lägg till _kursiv_ också. Varför måste escape komma först?',
+  },
+  {
+    id: 'idea-headers',
+    track: 'xss',
+    emoji: '🧱',
+    title: 'Säkerhetsheaders',
+    summary: 'Ett skyddsnät av headers på varje svar.',
+    goals: [
+      "Sätt Content-Security-Policy till script-src 'self' med @app.after_request.",
+      'Lägg till X-Content-Type-Options: nosniff och Referrer-Policy: no-referrer.',
+      'Skriv ett test som kollar att alla tre finns på två olika sidor.',
+    ],
+    extra: 'Läs om CSP på MDN. Vad gör default-src och img-src?',
+  },
 ];
 
 const goalLines = idea =>

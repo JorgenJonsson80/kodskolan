@@ -42,4 +42,28 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'xss',
+    title: 'XSS',
+    teaches: [
+      'reflected XSS',
+      'stored XSS',
+      'escape',
+      'autoescape',
+      '|safe och Markup',
+      'javascript:-länkar',
+    ],
+    reward: { emoji: '🧯', name: 'Brandsläckare' },
+    canBuild: 'en gästbok och ett kommentarsfält där ingen kan smyga in kod',
+    docs: [
+      {
+        title: 'Cross-site scripting (PortSwigger)',
+        url: 'https://portswigger.net/web-security/cross-site-scripting',
+      },
+      {
+        title: 'Security Considerations (Flask)',
+        url: 'https://flask.palletsprojects.com/en/stable/web-security/',
+      },
+    ],
+  },
 ];

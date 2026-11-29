@@ -1,7 +1,7 @@
 import { pythonExtensions, pythonHover } from '../python/editor/extensions';
 import { errorTitle, explainError } from '../python/runner/friendlyErrors';
 import { TIMEOUT_MS } from '../python/runner/python';
-import ResponseView from '../flask/components/ResponseView';
+import ResponseWithScripts from './components/ResponseWithScripts';
 import { IDEAS, ideaStarterCode } from './data/ideas';
 import { CONTENT_LOCK, LESSONS } from './content';
 import { PROJECT_STEPS, PROJECTS } from './content';
@@ -69,7 +69,7 @@ export default {
   errors: { errorTitle, explainError, icon: '🔐' },
 
   useWorkbench,
-  ResultPreview: ResponseView,
+  ResultPreview: ResponseWithScripts,
   playground: {
     runs: true,
     intro: (

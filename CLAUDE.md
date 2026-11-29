@@ -44,7 +44,8 @@ med `/klass/<kod>` (`src/app/classes.js`, `TeacherPage.jsx`,
 Säkerhet: JS-kursens förhandsvisning körs i en sandlåda utan origin
 (`public/sandbox/preview.html`, skriptet byggs av `npm run build:sandbox`
 från `src/courses/js/sandbox/main.js`) och pratar med appen via
-`postMessage`. Python-kursens Streamlit-iframe har också `sandbox` utan
+`postMessage`. Python-kursens Streamlit-iframe och Säker kods förhandsvisning
+(`allow-scripts`, för att visa XSS) har också `sandbox` utan
 `allow-same-origin`. Elevkod får aldrig köras i appens fönster.
 Diplom kräver alla bossar i kontots `course_progress`
 (`diploma_requirements`, fylls av `supabase/diploma_requirements.sql`, som

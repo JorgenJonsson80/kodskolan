@@ -37,4 +37,21 @@ export const RESOURCES = {
       video: 'sql injection union attack',
     },
   ],
+  xss: [
+    {
+      topic: 'XSS',
+      read: 'https://portswigger.net/web-security/cross-site-scripting',
+      video: 'cross site scripting explained',
+    },
+    {
+      topic: 'Att escapa rätt',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html',
+      video: 'xss prevention output encoding',
+    },
+    {
+      topic: 'Content-Security-Policy',
+      read: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP',
+      video: 'content security policy explained',
+    },
+  ],
 };

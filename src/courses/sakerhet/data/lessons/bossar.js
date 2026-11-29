@@ -29,6 +29,23 @@ INSERT INTO kunder (namn, losenord) VALUES ('astrid', 'Katthult1'), ('emil', 'sn
 ''')
 `;
 
+const FORUM_HEAD = `from flask import Flask, render_template_string, request
+from markupsafe import Markup, escape
+
+app = Flask(__name__)
+
+INLAGG = []
+PROFIL = {'hemsida': 'https://forumet.se'}
+`;
+
+const FORUM_INLAGG = `
+
+@app.post('/inlagg')
+def nytt():
+    INLAGG.append(request.form['text'])
+    return 'Tack!', 201
+`;
+
 export const BOSSES = {
   angripare: {
     id: 'angripare-boss',
@@ -263,5 +280,124 @@ def login():
       },
     ],
     request: { path: "/sok?q=' OR 1=1 --" },
+  },
+  xss: {
+    id: 'xss-boss',
+    track: 'xss',
+    title: 'Boss: Forumet',
+    isBoss: true,
+    xp: 60,
+    description:
+      BOSS_INTRO +
+      'Forumet har fyra ställen där en besökare kan få in kod i sidan. Hitta och laga alla.',
+    task: `Uppgift: Laga forumet. Ingen input får bli HTML eller JavaScript, och allt vanligt ska fungera som förut.
+  1. \`/sok?q=mugg\` svarar \`'<h1>Sökning: mugg</h1>'\`.
+  2. Inläggen på \`/\` visas som text.
+  3. \`/?namn=Ada\` hälsar med \`'Välkommen <b>Ada</b>!'\`.
+  4. \`POST /hemsida\` tar bara emot länkar som börjar med \`https://\` eller \`http://\`, annars 400.`,
+    starterCode: `${FORUM_HEAD}SIDA = '''<h1>Forumet</h1>
+<p>{{ hej }}</p>
+<a href="{{ hemsida }}">Moderatorns hemsida</a>
+{% for text in inlagg %}<p>{{ text|safe }}</p>{% endfor %}'''
+
+
+@app.get('/sok')
+def sok():
+    q = request.args.get('q', '')
+    q = q.replace('<script>', '')
+    return f'<h1>Sökning: {q}</h1>'
+${FORUM_INLAGG}
+
+@app.post('/hemsida')
+def hemsida():
+    PROFIL['hemsida'] = request.form['hemsida']
+    return 'Sparat!'
+
+
+@app.get('/')
+def forum():
+    namn = request.args.get('namn', 'gäst')
+    hej = Markup(f'Välkommen <b>{namn}</b>!')
+    return render_template_string(SIDA, hej=hej, hemsida=PROFIL['hemsida'], inlagg=INLAGG)
+`,
+    solution: `${FORUM_HEAD}SIDA = '''<h1>Forumet</h1>
+<p>{{ hej }}</p>
+<a href="{{ hemsida }}">Moderatorns hemsida</a>
+{% for text in inlagg %}<p>{{ text }}</p>{% endfor %}'''
+
+
+@app.get('/sok')
+def sok():
+    q = request.args.get('q', '')
+    return f'<h1>Sökning: {escape(q)}</h1>'
+${FORUM_INLAGG}
+
+@app.post('/hemsida')
+def hemsida():
+    lank = request.form['hemsida']
+    if not lank.startswith(('https://', 'http://')):
+        return {'fel': 'Länken måste börja med https://'}, 400
+    PROFIL['hemsida'] = lank
+    return 'Sparat!'
+
+
+@app.get('/')
+def forum():
+    namn = request.args.get('namn', 'gäst')
+    hej = Markup('Välkommen <b>{}</b>!').format(namn)
+    return render_template_string(SIDA, hej=hej, hemsida=PROFIL['hemsida'], inlagg=INLAGG)
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Vanlig sökning',
+        code: "__get('/sok?q=mugg').text",
+        expected: '<h1>Sökning: mugg</h1>',
+      },
+      {
+        description: 'Ingen tagg tar sig in i sökningen',
+        code: "[t for t in ['<img', '<svg', '<script', '<SCRIPT'] if t in __get('/sok?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E%3CSVG%20onload%3Dx%3E%3CSCRIPT%3E').text]",
+        expected: [],
+      },
+      {
+        description: 'Hälsningen är fet',
+        code: "'Välkommen <b>Ada</b>!' in __get('/?namn=Ada').text",
+        expected: true,
+      },
+      {
+        description: 'Ett skript i namnet blir text',
+        code: "'<script>' in __get('/?namn=%3Cscript%3Ex%3C/script%3E').text",
+        expected: false,
+      },
+      {
+        description: 'Ett skript i ett inlägg blir text',
+        code: "(__post('/inlagg', form={'text': '<script>x</script>'}), '<script>' in __get('/').text)[1]",
+        expected: false,
+        inputs: [],
+      },
+      {
+        description: 'En javascript:-länk ger 400',
+        code: "__post('/hemsida', form={'hemsida': 'javascript:alert(1)'}).status",
+        expected: 400,
+        inputs: [],
+      },
+      {
+        description: 'En riktig länk sparas',
+        code: "(__post('/hemsida', form={'hemsida': 'https://kim.se'}).text, 'href=\"https://kim.se\"' in __get('/').text)",
+        expected: ['Sparat!', true],
+        inputs: [],
+      },
+    ],
+    sourceChecks: [
+      { description: 'Inget |safe', pattern: /\|\s*safe/, forbidden: true },
+      {
+        description: 'Ingen f-sträng i Markup',
+        pattern: /Markup\(\s*f["']/,
+        forbidden: true,
+      },
+    ],
+    request: {
+      path: "/?namn=<script>document.body.innerHTML = 'Hackad!'</script>",
+    },
   },
 };

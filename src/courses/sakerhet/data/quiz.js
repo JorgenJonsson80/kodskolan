@@ -130,4 +130,52 @@ export const QUIZ = {
         'Bara värden kan skickas med ?. Kolumnnamn måste stå i SQL:en, och då behövs en allowlist med de namn som får användas.',
     },
   ],
+  xss: [
+    {
+      question: 'Vad är skillnaden mellan stored och reflected XSS?',
+      options: [
+        'Stored sparas i appen och drabbar alla som läser, reflected finns i en länk',
+        'Stored körs på servern, reflected i webbläsaren',
+        'Reflected är farligare, eftersom den sparas',
+        'Det är två namn på samma sak',
+      ],
+      explain:
+        'Stored XSS ligger kvar i t.ex. en gästbok och körs hos varje besökare. Reflected XSS står i adressen, och offret måste luras att klicka på länken.',
+    },
+    {
+      question: "Vad blir str(escape('<b>Hej</b>'))?",
+      code: 'from markupsafe import escape',
+      check: "str(escape('<b>Hej</b>'))",
+      options: [
+        '&lt;b&gt;Hej&lt;/b&gt;',
+        '<b>Hej</b>',
+        'Hej',
+        '\\<b\\>Hej\\</b\\>',
+      ],
+      explain:
+        'escape gör om < och > till &lt; och &gt;. Webbläsaren visar dem som tecken men läser dem aldrig som en tagg.',
+    },
+    {
+      question: 'Vad gör |safe i en Jinja-mall?',
+      options: [
+        'Stänger av escape för värdet',
+        'Escapar värdet extra noga',
+        'Tar bort alla taggar ur värdet',
+        'Kollar att värdet inte innehåller skript',
+      ],
+      explain:
+        '|safe säger att värdet redan är säker HTML. Används det på input är skyddet borta.',
+    },
+    {
+      question: 'Varför räcker inte escape för en länk som användaren skriver?',
+      options: [
+        'En javascript:-länk innehåller inga tecken som escape ändrar',
+        'Länkar escapas aldrig av Jinja',
+        'Webbläsaren läser &lt; som < i en länk',
+        'Det gör det – escape räcker alltid',
+      ],
+      explain:
+        'javascript:alert(1) har inga < eller >. Därför behövs en allowlist för hur länken får börja, t.ex. bara https://.',
+    },
+  ],
 };

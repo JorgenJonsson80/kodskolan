@@ -15,7 +15,10 @@ const STATUS_TEXT = {
 
 const statusClass = status => `status-${String(status)[0]}xx`;
 
-function Body({ response }) {
+// scripts: Säker kod visar XSS-angrepp på riktigt. Iframen får köra skript
+// men aldrig allow-same-origin, så den har ingen origin och kommer inte åt
+// sajten, kontot eller localStorage.
+function Body({ response, scripts }) {
   if (!response.text) return <p className="muted">Svaret är tomt.</p>;
   if (response.type === 'application/json') {
     let pretty = response.text;
@@ -31,7 +34,7 @@ function Body({ response }) {
       <iframe
         className="response-html"
         title="Sidan appen svarade med"
-        sandbox=""
+        sandbox={scripts ? 'allow-scripts' : ''}
         srcDoc={response.text}
       />
     );
@@ -41,7 +44,7 @@ function Body({ response }) {
 
 // Svaret på 📮 Anropa: statuskoden, innehållet (JSON, HTML eller text)
 // och routes appen har.
-export default function ResponseView({ result }) {
+export default function ResponseView({ result, scripts = false }) {
   const response = result.response;
   if (!response) return null;
   return (
@@ -67,7 +70,7 @@ export default function ResponseView({ result }) {
               <span className="muted"> till {response.location}</span>
             )}
           </p>
-          <Body response={response} />
+          <Body response={response} scripts={scripts} />
         </>
       )}
       {response.routes?.length > 0 && (
