@@ -496,6 +496,137 @@ def test_fel_gammalt_losenord_kan_inte_byta(client):
 const byt = (gammalt, nytt) =>
   `__post('/byt', form={'namn': 'ada', 'gammalt': '${gammalt}', 'nytt': '${nytt}'})`;
 
+// --- Bana 5: gemensamt ---
+const TOKEN_APP = tokens => `from flask import Flask, request
+
+app = Flask(__name__)
+
+TOKENS = ${tokens}
+
+
+def inloggad():
+    token = request.headers.get('Authorization', '').removeprefix('Bearer ')
+    return TOKENS.get(token)
+`;
+const INLOGG = `    anvandare = inloggad()
+    if anvandare is None:
+        return {'fel': 'Logga in först'}, 401
+`;
+const as = token => `headers={'Authorization': 'Bearer ${token}'}`;
+
+// --- Bana 5: Dagboken ---
+const DAGBOK_HEAD = `${TOKEN_APP("{'token-ada': 'ada', 'token-bo': 'bo'}")}
+INLAGG = {}
+NASTA = {'id': 1}
+`;
+const DAGBOK_1 = `${DAGBOK_HEAD}
+
+@app.post('/inlagg')
+def nytt():
+${INLOGG}    id = NASTA['id']
+    NASTA['id'] += 1
+    INLAGG[id] = {'agare': anvandare, 'text': request.get_json()['text']}
+    return {'id': id}, 201
+`;
+const DAGBOK_2 = `${DAGBOK_1}
+
+@app.get('/inlagg')
+def mina():
+${INLOGG}    return [i['text'] for i in INLAGG.values() if i['agare'] == anvandare]
+`;
+const DAGBOK_3 = `${DAGBOK_2}
+
+@app.delete('/inlagg/<int:id>')
+def ta_bort(id):
+${INLOGG}    inlagg = INLAGG.get(id)
+    if inlagg is None or inlagg['agare'] != anvandare:
+        return {'fel': 'Finns inte'}, 404
+    del INLAGG[id]
+    return '', 204
+`;
+const skriv = (token, text) =>
+  `app.test_client().post('/inlagg', json={'text': '${text}'}, ${as(token)})`;
+
+// --- Bana 5: Delade listor ---
+const LISTOR_HEAD = `${TOKEN_APP("{'token-ada': 'ada', 'token-bo': 'bo', 'token-kim': 'kim'}")}
+LISTOR = {
+    1: {'agare': 'ada', 'delad_med': ['bo'], 'saker': ['Mjölk', 'Bröd']},
+    2: {'agare': 'kim', 'delad_med': [], 'saker': ['Present till Ada']},
+}
+
+
+def far_se(lista, anvandare):
+    return lista['agare'] == anvandare or anvandare in lista['delad_med']
+`;
+const LISTOR_1 = `${LISTOR_HEAD}
+
+@app.get('/lista/<int:id>')
+def visa(id):
+${INLOGG}    lista = LISTOR.get(id)
+    if lista is None or not far_se(lista, anvandare):
+        return {'fel': 'Finns inte'}, 404
+    return {'saker': lista['saker']}
+`;
+const DELA = check => `
+
+@app.post('/lista/<int:id>/dela')
+def dela(id):
+${INLOGG}    lista = LISTOR.get(id)
+    if lista is None or not far_se(lista, anvandare):
+        return {'fel': 'Finns inte'}, 404
+${check}    lista['delad_med'].append(request.get_json()['med'])
+    return {'delad_med': lista['delad_med']}
+`;
+const AGARE_KOLL = `    if lista['agare'] != anvandare:
+        return {'fel': 'Bara ägaren kan dela listan'}, 403
+`;
+const LISTOR_2 = `${LISTOR_1}${DELA(AGARE_KOLL)}`;
+const LISTOR_SARBAR = `${LISTOR_1}${DELA('')}`;
+const LISTOR_TEST = `
+
+def test_bo_kan_inte_dela_adas_lista(client):
+    svar = client.post('/lista/1/dela', json={'med': 'kim'}, headers={'Authorization': 'Bearer token-bo'})
+    assert svar.status_code == 403
+`;
+
+// --- Bana 5: Föreningens kassa ---
+const KASSA_HEAD = `${TOKEN_APP("{'token-ola': 'ola', 'token-sara': 'sara', 'token-ida': 'ida'}")}
+ROLLER = {'ola': 'medlem', 'sara': 'kassor', 'ida': 'ordforande'}
+KASSA = {'saldo': 5000}
+`;
+const KASSA_1 = `${KASSA_HEAD}
+
+@app.get('/kassa')
+def kassa():
+${INLOGG}    if ROLLER[anvandare] not in ('kassor', 'ordforande'):
+        return {'fel': 'Bara för styrelsen'}, 403
+    return KASSA
+`;
+const KASSA_2 = `${KASSA_1}
+
+@app.post('/utbetalning')
+def utbetalning():
+${INLOGG}    if ROLLER[anvandare] != 'kassor':
+        return {'fel': 'Bara kassören betalar ut'}, 403
+    belopp = request.get_json().get('belopp')
+    if not isinstance(belopp, int) or not 1 <= belopp <= KASSA['saldo']:
+        return {'fel': 'Fel belopp'}, 400
+    KASSA['saldo'] -= belopp
+    return KASSA
+`;
+const KASSA_3 = `${KASSA_2}
+
+@app.put('/roll/<namn>')
+def satt_roll(namn):
+${INLOGG}    if ROLLER[anvandare] != 'ordforande':
+        return {'fel': 'Bara ordföranden ändrar roller'}, 403
+    roll = request.get_json().get('roll')
+    if namn not in ROLLER or roll not in ('medlem', 'kassor', 'ordforande'):
+        return {'fel': 'Fel namn eller roll'}, 400
+    ROLLER[namn] = roll
+    return {'namn': namn, 'roll': roll}
+`;
+
 export const PROJECTS = [
   {
     id: 'proj-anmalan',
@@ -1711,6 +1842,296 @@ export const PROJECTS = [
             expected: 'AssertionError',
           },
         ],
+      },
+    ],
+  },
+  {
+    id: 'proj-dagbok',
+    track: 'behorighet',
+    title: 'Dagboken',
+    reward: { emoji: '📔', name: 'Dagbok' },
+    summary: 'En dagbok i molnet där ingen kan läsa någon annans sidor.',
+    steps: [
+      {
+        title: 'Skriv ett inlägg',
+        why: 'Ägaren sätts av servern utifrån token, aldrig av något i JSON:en. Annars kunde vem som helst skriva i någon annans dagbok.',
+        xp: 15,
+        description: 'Ada och Bo har var sin dagbok.',
+        task: "Uppgift: `POST /inlagg` med `{'text': …}` sparar inlägget med den inloggade som `agare` och svarar `{'id': …}` med 201. Utan token blir det 401.",
+        starterCode: `${DAGBOK_HEAD}\n# Steg 1: skriv ett inlägg\n`,
+        solution: DAGBOK_1,
+        hints: [
+          "@app.post('/inlagg')",
+          'anvandare = inloggad() – och 401 om den är None',
+          "INLAGG[id] = {'agare': anvandare, 'text': request.get_json()['text']}",
+        ],
+        tests: [
+          {
+            description: 'Ada skriver',
+            code: `(${skriv('token-ada', 'Hej dagbok')}.get_json(), INLAGG[1]['agare'])`,
+            expected: [{ id: 1 }, 'ada'],
+            inputs: [],
+          },
+          {
+            description: 'Utan token blir det 401',
+            code: "__post('/inlagg', {'text': 'x'}).status",
+            expected: 401,
+          },
+        ],
+        request: { method: 'POST', path: '/inlagg', body: '{"text": "Hej"}' },
+      },
+      {
+        title: 'Bara mina inlägg',
+        why: 'Listan filtreras på servern. Att appen bara visar mina inlägg räcker inte – det är svaret från servern som avgör vad som läcker.',
+        xp: 15,
+        description: 'Var och en ska se sina egna inlägg.',
+        task: 'Uppgift: `GET /inlagg` svarar med en lista med texterna i den inloggades inlägg, i den ordning de skrevs.',
+        solution: DAGBOK_2,
+        hints: [
+          "@app.get('/inlagg')",
+          "if i['agare'] == anvandare",
+          "return [i['text'] for i in INLAGG.values() if i['agare'] == anvandare]",
+        ],
+        tests: [
+          {
+            description: 'Ada ser bara sina',
+            code: `(${skriv('token-ada', 'Ada 1')}, ${skriv('token-bo', 'Bo 1')}, ${skriv('token-ada', 'Ada 2')}, app.test_client().get('/inlagg', ${as('token-ada')}).get_json())[-1]`,
+            expected: ['Ada 1', 'Ada 2'],
+            inputs: [],
+          },
+        ],
+        request: { path: '/inlagg' },
+      },
+      {
+        title: 'Riv ut en sida',
+        why: 'DELETE med ett id är ett klassiskt IDOR-hål. Samma kontroll som när man läser: finns inlägget inte för den här användaren blir det 404.',
+        xp: 20,
+        description:
+          'Ett inlägg ska kunna tas bort – men bara av den som skrev det.',
+        task: "Uppgift: `DELETE /inlagg/<int:id>` tar bort ett eget inlägg och svarar `''` med 204. Någon annans eller ett som inte finns ger 404.",
+        solution: DAGBOK_3,
+        hints: [
+          "@app.delete('/inlagg/<int:id>')",
+          "if inlagg is None or inlagg['agare'] != anvandare:",
+          'del INLAGG[id]',
+        ],
+        tests: [
+          {
+            description: 'Bo kan inte ta bort Adas',
+            code: `(${skriv('token-ada', 'Ada 1')}, app.test_client().delete('/inlagg/1', ${as('token-bo')}).status_code, 1 in INLAGG)[1:]`,
+            expected: [404, true],
+            inputs: [],
+          },
+          {
+            description: 'Ada tar bort sitt eget',
+            code: `(${skriv('token-ada', 'Ada 1')}, app.test_client().delete('/inlagg/1', ${as('token-ada')}).status_code, 1 in INLAGG)[1:]`,
+            expected: [204, false],
+            inputs: [],
+          },
+        ],
+        request: { method: 'DELETE', path: '/inlagg/1' },
+      },
+    ],
+  },
+  {
+    id: 'proj-inkopslista',
+    track: 'behorighet',
+    title: 'Delade listor',
+    reward: { emoji: '🛒', name: 'Inköpslista' },
+    summary:
+      'Inköpslistor som kan delas – med olika rätt för ägaren och den som fått listan.',
+    steps: [
+      {
+        title: 'Vem får se listan?',
+        why: 'Behörighet är inte alltid bara ägaren. Här får också de som listan delats med se den, och en hjälpfunktion samlar regeln på ett ställe.',
+        xp: 15,
+        description: 'Ada har delat sin lista med Bo.',
+        task: "Uppgift: `GET /lista/<int:id>` svarar `{'saker': …}` för ägaren och för den som finns i `delad_med`. Alla andra får 404. Använd `far_se`.",
+        starterCode: `${LISTOR_HEAD}\n# Steg 1: visa en lista\n`,
+        solution: LISTOR_1,
+        hints: [
+          "@app.get('/lista/<int:id>')",
+          'if lista is None or not far_se(lista, anvandare):',
+          "return {'saker': lista['saker']}",
+        ],
+        tests: [
+          {
+            description: 'Ada och Bo ser lista 1, Kim gör det inte',
+            code: "[app.test_client().get('/lista/1', headers={'Authorization': 'Bearer ' + t}).status_code for t in ['token-ada', 'token-bo', 'token-kim']]",
+            expected: [200, 200, 404],
+          },
+          {
+            description: 'Ingen utom Kim ser Kims lista',
+            code: `app.test_client().get('/lista/2', ${as('token-ada')}).status_code`,
+            expected: 404,
+          },
+        ],
+        request: { path: '/lista/1' },
+      },
+      {
+        title: 'Bara ägaren delar',
+        why: 'Att få se något är inte samma sak som att få bestämma över det. Bo ser listan och svaret blir 403, eftersom han vet att den finns. Kim får 404.',
+        xp: 20,
+        description: 'Listan ska kunna delas med fler.',
+        task: "Uppgift: `POST /lista/<int:id>/dela` med `{'med': namn}` lägger till namnet i `delad_med`. Den som inte får se listan får 404, och den som får se den men inte är ägare får 403.",
+        solution: LISTOR_2,
+        hints: [
+          "@app.post('/lista/<int:id>/dela')",
+          "if lista['agare'] != anvandare:\n    return {'fel': 'Bara ägaren kan dela listan'}, 403",
+          "lista['delad_med'].append(request.get_json()['med'])",
+        ],
+        tests: [
+          {
+            description: 'Ada delar med Kim',
+            code: `app.test_client().post('/lista/1/dela', json={'med': 'kim'}, ${as('token-ada')}).get_json()`,
+            expected: { delad_med: ['bo', 'kim'] },
+            inputs: [],
+          },
+          {
+            description: 'Bo får 403, Kim får 404',
+            code: "[app.test_client().post('/lista/1/dela', json={'med': 'x'}, headers={'Authorization': 'Bearer ' + t}).status_code for t in ['token-bo', 'token-kim']]",
+            expected: [403, 404],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/lista/1/dela',
+          body: '{"med": "kim"}',
+        },
+      },
+      {
+        title: 'Ett säkerhetstest',
+        why: 'Testet försöker dela som någon som bara fått se listan. Rättningen kör det också mot en version som bara kollar att man får se den.',
+        xp: 20,
+        description: 'Sist ett test för delningen.',
+        task: "Uppgift: Skriv `test_bo_kan_inte_dela_adas_lista(client)`. Det delar lista 1 med `'kim'` som Bo (`token-bo`) och kollar med `assert` att statuskoden är 403.",
+        solution: `${LISTOR_2}${LISTOR_TEST}`,
+        hints: [
+          'def test_bo_kan_inte_dela_adas_lista(client):',
+          "svar = client.post('/lista/1/dela', json={'med': 'kim'}, headers={'Authorization': 'Bearer token-bo'})",
+          'assert svar.status_code == 403',
+        ],
+        tests: [
+          {
+            description: 'Testet går igenom för din app',
+            code: '__raises(test_bo_kan_inte_dela_adas_lista, app.test_client())',
+            expected: null,
+          },
+          {
+            description: 'Testet stoppar en app utan ägarkoll',
+            code: `__raises(test_bo_kan_inte_dela_adas_lista, __app_fran(${JSON.stringify(LISTOR_SARBAR)}).test_client())`,
+            expected: 'AssertionError',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'proj-foreningskassa',
+    track: 'behorighet',
+    title: 'Föreningens kassa',
+    reward: { emoji: '🎖️', name: 'Medalj' },
+    summary:
+      'Medlem, kassör och ordförande – tre roller med olika rätt till pengarna.',
+    steps: [
+      {
+        title: 'Vem får se kassan?',
+        why: 'Rollen kommer från servern (ROLLER), aldrig från anropet. En allowlist med de roller som får se kassan nekar alla andra.',
+        xp: 15,
+        description: 'Ola är medlem, Sara kassör och Ida ordförande.',
+        task: "Uppgift: `GET /kassa` svarar `KASSA` för kassören och ordföranden, och `{'fel': …}` med 403 för vanliga medlemmar.",
+        starterCode: `${KASSA_HEAD}\n# Steg 1: visa kassan\n`,
+        solution: KASSA_1,
+        hints: [
+          "@app.get('/kassa')",
+          "if ROLLER[anvandare] not in ('kassor', 'ordforande'):",
+          'return KASSA',
+        ],
+        tests: [
+          {
+            description: 'Ola får 403, Sara och Ida ser kassan',
+            code: "[app.test_client().get('/kassa', headers={'Authorization': 'Bearer ' + t}).status_code for t in ['token-ola', 'token-sara', 'token-ida']]",
+            expected: [403, 200, 200],
+          },
+        ],
+        request: { path: '/kassa' },
+      },
+      {
+        title: 'Bara kassören betalar ut',
+        why: 'Ordföranden får se kassan men inte betala ut – minsta behörighet: var och en får precis det som behövs. Beloppet kollas också, som i bana 1.',
+        xp: 20,
+        description: 'Utbetalningar görs av kassören.',
+        task: "Uppgift: `POST /utbetalning` med `{'belopp': …}` drar beloppet från kassan, bara för kassören (annars 403). Beloppet måste vara ett heltal från 1 till saldot (annars 400).",
+        solution: KASSA_2,
+        hints: [
+          "if ROLLER[anvandare] != 'kassor':",
+          "if not isinstance(belopp, int) or not 1 <= belopp <= KASSA['saldo']:",
+          "KASSA['saldo'] -= belopp",
+        ],
+        tests: [
+          {
+            description: 'Sara betalar ut 500',
+            code: `app.test_client().post('/utbetalning', json={'belopp': 500}, ${as('token-sara')}).get_json()`,
+            expected: { saldo: 4500 },
+            inputs: [],
+          },
+          {
+            description: 'Ida och Ola får 403',
+            code: "[app.test_client().post('/utbetalning', json={'belopp': 500}, headers={'Authorization': 'Bearer ' + t}).status_code for t in ['token-ida', 'token-ola']]",
+            expected: [403, 403],
+            inputs: [],
+          },
+          {
+            description: 'Fel belopp ger 400',
+            code: "[app.test_client().post('/utbetalning', json={'belopp': b}, headers={'Authorization': 'Bearer token-sara'}).status_code for b in [-100, 0, 9999, '500']]",
+            expected: [400, 400, 400, 400],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/utbetalning',
+          body: '{"belopp": 500}',
+        },
+      },
+      {
+        title: 'Ordföranden delar ut roller',
+        why: 'Att ändra roller är den mäktigaste rättigheten av alla, så bara ordföranden har den. Och rollen måste vara en av de tre som finns.',
+        xp: 20,
+        description: 'Roller ska kunna ändras.',
+        task: "Uppgift: `PUT /roll/<namn>` med `{'roll': …}` sätter en ny roll, bara för ordföranden (annars 403). Okänt namn eller en roll som inte finns ger 400.",
+        solution: KASSA_3,
+        hints: [
+          "@app.put('/roll/<namn>')",
+          "if ROLLER[anvandare] != 'ordforande':",
+          "roll not in ('medlem', 'kassor', 'ordforande')",
+        ],
+        tests: [
+          {
+            description: 'Ida gör Ola till kassör',
+            code: `(app.test_client().put('/roll/ola', json={'roll': 'kassor'}, ${as('token-ida')}).status_code, ROLLER['ola'])`,
+            expected: [200, 'kassor'],
+            inputs: [],
+          },
+          {
+            description: 'Sara kan inte göra sig till ordförande',
+            code: `(app.test_client().put('/roll/sara', json={'roll': 'ordforande'}, ${as('token-sara')}).status_code, ROLLER['sara'])`,
+            expected: [403, 'kassor'],
+            inputs: [],
+          },
+          {
+            description: 'En roll som inte finns ger 400',
+            code: `app.test_client().put('/roll/ola', json={'roll': 'kung'}, ${as('token-ida')}).status_code`,
+            expected: 400,
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'PUT',
+          path: '/roll/ola',
+          body: '{"roll": "kassor"}',
+        },
       },
     ],
   },

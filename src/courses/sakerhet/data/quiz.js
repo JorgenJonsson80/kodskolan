@@ -222,4 +222,43 @@ export const QUIZ = {
         'Olika svar avslöjar vilka namn som finns (user enumeration). Då behöver angriparen bara gissa lösenord för dem.',
     },
   ],
+  behorighet: [
+    {
+      question:
+        'Ada är inloggad och hämtar /anteckning/2, som är Bos. Appen svarar med anteckningen. Vad heter hålet?',
+      options: ['IDOR', 'XSS', 'SQL-injektion', 'Brute force'],
+      explain:
+        'IDOR (insecure direct object reference): appen kollar att du är inloggad men inte att det du ber om är ditt.',
+    },
+    {
+      question: 'Vad är skillnaden mellan 401 och 403?',
+      options: [
+        '401: inte inloggad. 403: inloggad men får inte',
+        '401: får inte. 403: inte inloggad',
+        '401: finns inte. 403: fel metod',
+        'Ingen, de betyder samma sak',
+      ],
+      explain:
+        '401 Unauthorized betyder egentligen "vi vet inte vem du är". 403 Forbidden betyder att vi vet, och svaret är nej.',
+    },
+    {
+      question: 'Appen döljer knappen Admin för vanliga användare. Räcker det?',
+      options: [
+        'Nej, adressen går att anropa ändå – servern måste kolla rollen',
+        'Ja, om knappen är dold går sidan inte att nå',
+        'Ja, om adressen är svår att gissa',
+        'Nej, knappen måste också vara grå',
+      ],
+      explain:
+        'Allt i gränssnittet går att gå förbi. Det är servern som måste kolla, i varje route.',
+    },
+    {
+      question: 'Vad blir data.keys() <= TILLATNA?',
+      code: "data = {'bio': 'Hej', 'roll': 'admin'}\nTILLATNA = {'epost', 'bio'}",
+      check: 'data.keys() <= TILLATNA',
+      options: ['False', 'True', "{'bio'}", 'None'],
+      explain:
+        "<= kollar om alla nycklar finns i TILLATNA. 'roll' gör inte det, så svaret är False – och profilen ska svara 400.",
+    },
+  ],
 };

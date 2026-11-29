@@ -46,6 +46,32 @@ def nytt():
     return 'Tack!', 201
 `;
 
+const SKOLA_HEAD = `from flask import Flask, request
+
+app = Flask(__name__)
+
+TOKENS = {'token-larare-k1': 'karin', 'token-ada-a2': 'ada', 'token-bo-b3': 'bo'}
+ANVANDARE = {
+    'karin': {'roll': 'larare', 'bio': ''},
+    'ada': {'roll': 'elev', 'bio': ''},
+    'bo': {'roll': 'elev', 'bio': ''},
+}
+BETYG = {
+    1: {'elev': 'ada', 'amne': 'Matte', 'betyg': 'B'},
+    2: {'elev': 'bo', 'amne': 'Matte', 'betyg': 'D'},
+}
+
+
+def inloggad():
+    token = request.headers.get('Authorization', '').removeprefix('Bearer ')
+    return TOKENS.get(token)
+`;
+const SKOLA_INLOGG = `    anvandare = inloggad()
+    if anvandare is None:
+        return {'fel': 'Logga in först'}, 401
+`;
+const skolaHeaders = token => `headers={'Authorization': 'Bearer ${token}'}`;
+
 export const BOSSES = {
   angripare: {
     id: 'angripare-boss',
@@ -516,5 +542,134 @@ def login():
       kind: 'form',
       body: 'namn=okand&losenord=x',
     },
+  },
+  behorighet: {
+    id: 'behorighet-boss',
+    track: 'behorighet',
+    title: 'Boss: Skolans betyg',
+    isBoss: true,
+    xp: 60,
+    description:
+      BOSS_INTRO +
+      'I skolans app kan eleverna se och ändra mer än de borde. Läraren Karin är den enda som får sätta betyg.',
+    task: `Uppgift: Laga behörigheten.
+  1. \`GET /betyg/<id>\`: eleven ser bara sitt eget betyg (annars 404). Läraren ser alla.
+  2. \`GET /betyg\` (alla betyg) och \`PUT /betyg/<id>\` är bara för rollen \`larare\` (403 för elever).
+  3. \`PATCH /profil\` ändrar bara \`bio\`. Allt annat ger 400, och inget ändras.
+  4. Utan token blir det 401 överallt, som förut.`,
+    starterCode: `${SKOLA_HEAD}
+
+@app.get('/betyg')
+def alla_betyg():
+${SKOLA_INLOGG}    return BETYG
+
+
+@app.get('/betyg/<int:id>')
+def ett_betyg(id):
+${SKOLA_INLOGG}    if id not in BETYG:
+        return {'fel': 'Finns inte'}, 404
+    return BETYG[id]
+
+
+@app.put('/betyg/<int:id>')
+def satt_betyg(id):
+${SKOLA_INLOGG}    if id not in BETYG:
+        return {'fel': 'Finns inte'}, 404
+    BETYG[id]['betyg'] = request.get_json()['betyg']
+    return BETYG[id]
+
+
+@app.patch('/profil')
+def andra_profil():
+${SKOLA_INLOGG}    ANVANDARE[anvandare].update(request.get_json())
+    return ANVANDARE[anvandare]
+`,
+    solution: `${SKOLA_HEAD}
+
+def ar_larare(anvandare):
+    return ANVANDARE[anvandare]['roll'] == 'larare'
+
+
+@app.get('/betyg')
+def alla_betyg():
+${SKOLA_INLOGG}    if not ar_larare(anvandare):
+        return {'fel': 'Bara för lärare'}, 403
+    return BETYG
+
+
+@app.get('/betyg/<int:id>')
+def ett_betyg(id):
+${SKOLA_INLOGG}    betyg = BETYG.get(id)
+    if betyg is None or (betyg['elev'] != anvandare and not ar_larare(anvandare)):
+        return {'fel': 'Finns inte'}, 404
+    return betyg
+
+
+@app.put('/betyg/<int:id>')
+def satt_betyg(id):
+${SKOLA_INLOGG}    if not ar_larare(anvandare):
+        return {'fel': 'Bara för lärare'}, 403
+    if id not in BETYG:
+        return {'fel': 'Finns inte'}, 404
+    BETYG[id]['betyg'] = request.get_json()['betyg']
+    return BETYG[id]
+
+
+@app.patch('/profil')
+def andra_profil():
+${SKOLA_INLOGG}    data = request.get_json()
+    if not data.keys() <= {'bio'}:
+        return {'fel': 'Bara bio går att ändra'}, 400
+    ANVANDARE[anvandare].update(data)
+    return ANVANDARE[anvandare]
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Ada ser sitt betyg men inte Bos',
+        code: `[app.test_client().get(f'/betyg/{i}', ${skolaHeaders('token-ada-a2')}).status_code for i in [1, 2]]`,
+        expected: [200, 404],
+      },
+      {
+        description: 'Karin ser båda',
+        code: `[app.test_client().get(f'/betyg/{i}', ${skolaHeaders('token-larare-k1')}).status_code for i in [1, 2]]`,
+        expected: [200, 200],
+      },
+      {
+        description: 'Alla betyg bara för läraren',
+        code: "[app.test_client().get('/betyg', headers={'Authorization': 'Bearer ' + t}).status_code for t in ['token-bo-b3', 'token-larare-k1']]",
+        expected: [403, 200],
+      },
+      {
+        description: 'Bo kan inte ändra sitt betyg',
+        code: `(app.test_client().put('/betyg/2', json={'betyg': 'A'}, ${skolaHeaders('token-bo-b3')}).status_code, BETYG[2]['betyg'])`,
+        expected: [403, 'D'],
+        inputs: [],
+      },
+      {
+        description: 'Karin kan sätta betyg',
+        code: `app.test_client().put('/betyg/2', json={'betyg': 'C'}, ${skolaHeaders('token-larare-k1')}).get_json()['betyg']`,
+        expected: 'C',
+        inputs: [],
+      },
+      {
+        description: 'Bo kan inte göra sig till lärare',
+        code: `(app.test_client().patch('/profil', json={'roll': 'larare'}, ${skolaHeaders('token-bo-b3')}).status_code, ANVANDARE['bo']['roll'])`,
+        expected: [400, 'elev'],
+        inputs: [],
+      },
+      {
+        description: 'Bo kan ändra sin bio',
+        code: `app.test_client().patch('/profil', json={'bio': 'Gillar fotboll'}, ${skolaHeaders('token-bo-b3')}).get_json()['bio']`,
+        expected: 'Gillar fotboll',
+        inputs: [],
+      },
+      {
+        description: 'Utan token blir det 401',
+        code: "[__get(p).status for p in ['/betyg', '/betyg/1']]",
+        expected: [401, 401],
+      },
+    ],
+    request: { path: '/betyg/2' },
   },
 };

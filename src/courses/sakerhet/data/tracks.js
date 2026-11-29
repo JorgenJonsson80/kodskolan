@@ -90,4 +90,29 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'behorighet',
+    title: 'Behörighet',
+    teaches: [
+      'IDOR',
+      '401 och 403',
+      'kolla ägaren',
+      'roller',
+      'mass assignment',
+      'secrets',
+    ],
+    reward: { emoji: '🎫', name: 'Passerkort' },
+    canBuild:
+      'ett API där varje användare bara kommer åt sitt eget, hur hen än ändrar i adressen',
+    docs: [
+      {
+        title: 'Access control (PortSwigger)',
+        url: 'https://portswigger.net/web-security/access-control',
+      },
+      {
+        title: 'Authorization Cheat Sheet (OWASP)',
+        url: 'https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html',
+      },
+    ],
+  },
 ];

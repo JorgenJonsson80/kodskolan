@@ -1,4 +1,5 @@
 import { ANGRIPARE } from './angripare';
+import { BEHORIGHET } from './behorighet';
 import { BOSSES } from './bossar';
 import { INJEKTION } from './injektion';
 import { LOSENORD } from './losenord';
@@ -15,4 +16,6 @@ export const LESSONS = [
   BOSSES.xss,
   ...LOSENORD,
   BOSSES.losenord,
+  ...BEHORIGHET,
+  BOSSES.behorighet,
 ];

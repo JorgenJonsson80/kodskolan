@@ -167,6 +167,47 @@ export const IDEAS = [
     ],
     extra: 'Svara också med ett tips, t.ex. att lägga till ett ord till.',
   },
+  {
+    id: 'idea-idor-jakten',
+    track: 'behorighet',
+    emoji: '🔢',
+    title: 'IDOR-jakten',
+    summary: 'Ett skript som letar efter data man inte borde se.',
+    goals: [
+      'Gör en app med tio beställningar som tillhör tre olika kunder (med tokens).',
+      'Skriv en loop som hämtar /bestallning/1 till 10 som en av kunderna och räknar hur många som svarar 200.',
+      'Laga appen och kör loopen igen – nu ska bara kundens egna svara.',
+    ],
+    extra: 'Gör samma loop med PUT och DELETE. Är de också lagade?',
+  },
+  {
+    id: 'idea-decorator',
+    track: 'behorighet',
+    emoji: '🎀',
+    title: 'En decorator för roller',
+    summary: 'Samla rollkollen på ett ställe med en egen decorator.',
+    goals: [
+      "Skriv decoratorn kraver_roll('admin') som svarar 401 eller 403 innan route-funktionen körs.",
+      'Använd den på tre routes med olika roller.',
+      'Skriv ett test per route som kollar att fel roll får 403.',
+    ],
+    extra:
+      "Låt decoratorn ta emot flera roller: kraver_roll('kassor', 'ordforande').",
+  },
+  {
+    id: 'idea-delningslank',
+    track: 'behorighet',
+    emoji: '🔗',
+    title: 'Delningslänken',
+    summary:
+      'Dela ett album med en länk som inte går att gissa – och som går att stänga.',
+    goals: [
+      'Gör POST /album/<id>/lank som skapar en kod med secrets.token_urlsafe och bara får göras av ägaren.',
+      'Gör GET /delat/<kod> som visar albumet utan inloggning.',
+      'Gör DELETE /album/<id>/lank som tar bort koden, så att länken slutar fungera.',
+    ],
+    extra: 'Låt länken gälla i bara sju dagar med datetime.',
+  },
 ];
 
 const goalLines = idea =>

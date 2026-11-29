@@ -71,4 +71,21 @@ export const RESOURCES = {
       video: 'have i been pwned explained',
     },
   ],
+  behorighet: [
+    {
+      topic: 'Behörighet och IDOR',
+      read: 'https://portswigger.net/web-security/access-control/idor',
+      video: 'idor vulnerability explained',
+    },
+    {
+      topic: 'Roller och rättigheter',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html',
+      video: 'broken access control owasp top 10',
+    },
+    {
+      topic: 'Mass assignment',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html',
+      video: 'mass assignment vulnerability explained',
+    },
+  ],
 };
