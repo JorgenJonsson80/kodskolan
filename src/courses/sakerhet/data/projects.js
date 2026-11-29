@@ -388,6 +388,114 @@ def test_sokordet_blir_text(client):
     assert '<script>' not in svar.text
 `;
 
+// --- Bana 4: gemensamt ---
+const WZ = `from flask import Flask, request
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+`;
+
+// --- Bana 4: Föreningens medlemmar ---
+const MEDLEM_REG = check => `@app.post('/registrera')
+def registrera():
+    namn = request.form['namn']
+    losenord = request.form['losenord']
+    if namn in MEDLEMMAR:
+        return {'fel': 'Namnet är upptaget'}, 409
+${check}    MEDLEMMAR[namn] = generate_password_hash(losenord)
+    return 'Välkommen som medlem!', 201
+`;
+const MEDLEM_LOGIN = `
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    hashen = MEDLEMMAR.get(namn)
+    if hashen is None or not check_password_hash(hashen, request.form['losenord']):
+        return 'Fel namn eller lösenord', 401
+    return f'Hej {namn}!'
+`;
+const MEDLEM_1 = `${WZ}
+MEDLEMMAR = {}
+
+
+${MEDLEM_REG('')}`;
+const MEDLEM_2 = `${MEDLEM_1}${MEDLEM_LOGIN}`;
+const MEDLEM_3 = `${WZ}
+MEDLEMMAR = {}
+VANLIGA = {'123456789012', 'qwertyuiop12', 'foreningen12'}
+
+
+${MEDLEM_REG(`    if len(losenord) < 12 or losenord.lower() in VANLIGA:
+        return {'fel': 'Minst 12 tecken, och inget vanligt lösenord'}, 400
+`)}${MEDLEM_LOGIN}`;
+
+// --- Bana 4: Kodlåset ---
+const LAS_HEAD = `${WZ}
+KOD = generate_password_hash('4711')
+`;
+const LAS_1 = `${LAS_HEAD}
+
+@app.post('/oppna')
+def oppna():
+    if not check_password_hash(KOD, request.form.get('kod', '')):
+        return 'Fel kod', 401
+    return 'Dörren är öppen!'
+`;
+const LAS_2 = `${LAS_HEAD}FEL = {'antal': 0}
+
+
+@app.post('/oppna')
+def oppna():
+    if FEL['antal'] >= 3:
+        return 'Låset är spärrat', 429
+    if not check_password_hash(KOD, request.form.get('kod', '')):
+        FEL['antal'] += 1
+        return 'Fel kod', 401
+    FEL['antal'] = 0
+    return 'Dörren är öppen!'
+`;
+const LAS_TEST = `
+
+def test_fjarde_forsoket_stoppas(client):
+    for kod in ['0000', '1111', '2222']:
+        client.post('/oppna', data={'kod': kod})
+    svar = client.post('/oppna', data={'kod': '4711'})
+    assert svar.status_code == 429
+`;
+
+// --- Bana 4: Byt lösenord ---
+const BYT_HEAD = `${WZ}
+ANVANDARE = {'ada': generate_password_hash('gammalt-losenord-1')}
+`;
+const BYT = (check, nytt) => `${BYT_HEAD}
+
+@app.post('/byt')
+def byt():
+    namn = request.form['namn']
+    nytt = request.form['nytt']
+    hashen = ANVANDARE.get(namn)
+${check}${nytt}    ANVANDARE[namn] = generate_password_hash(nytt)
+    return 'Lösenordet är bytt!'
+`;
+const BYT_KOLL = `    if hashen is None or not check_password_hash(hashen, request.form['gammalt']):
+        return 'Fel namn eller lösenord', 401
+`;
+const BYT_KRAV = `    if len(nytt) < 12 or nytt == request.form['gammalt']:
+        return {'fel': 'Minst 12 tecken, och inte samma som förut'}, 400
+`;
+const BYT_1 = BYT(BYT_KOLL, '');
+const BYT_2 = BYT(BYT_KOLL, BYT_KRAV);
+const BYT_SARBAR = BYT('', '');
+const BYT_TEST = `
+
+def test_fel_gammalt_losenord_kan_inte_byta(client):
+    svar = client.post('/byt', data={'namn': 'ada', 'gammalt': 'gissat', 'nytt': 'angriparens-nya-losen'})
+    assert svar.status_code == 401
+`;
+const byt = (gammalt, nytt) =>
+  `__post('/byt', form={'namn': 'ada', 'gammalt': '${gammalt}', 'nytt': '${nytt}'})`;
+
 export const PROJECTS = [
   {
     id: 'proj-anmalan',
@@ -1276,6 +1384,330 @@ export const PROJECTS = [
           {
             description: 'Testet stoppar en app med f-strängar',
             code: `__raises(test_sokordet_blir_text, __app_fran(${JSON.stringify(SOKMOTOR_SARBAR)}).test_client())`,
+            expected: 'AssertionError',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'proj-medlemmar',
+    track: 'losenord',
+    title: 'Föreningens medlemmar',
+    reward: { emoji: '🔏', name: 'Sigill' },
+    summary:
+      'Konton för en förening, där inga lösenord kan läcka eftersom inga sparas.',
+    steps: [
+      {
+        title: 'Bli medlem',
+        why: 'Det enda som sparas är hashen. Läcker tabellen får angriparen salt och hash, och med en långsam metod tar varje gissning lång tid.',
+        xp: 15,
+        description: 'Nya medlemmar registrerar sig med namn och lösenord.',
+        task: "Uppgift: `POST /registrera` sparar `generate_password_hash(losenord)` i `MEDLEMMAR` och svarar `'Välkommen som medlem!'` med 201. Ett upptaget namn ger 409.",
+        starterCode: `${WZ}\nMEDLEMMAR = {}\n\n# Steg 1: registrera\n`,
+        solution: MEDLEM_1,
+        hints: [
+          "@app.post('/registrera')",
+          'if namn in MEDLEMMAR: … 409',
+          'MEDLEMMAR[namn] = generate_password_hash(losenord)',
+        ],
+        tests: [
+          {
+            description: 'Kim blir medlem',
+            code: "__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}).status",
+            expected: 201,
+            inputs: [],
+          },
+          {
+            description: 'Hashen sparas, inte lösenordet',
+            code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}), 'kaffe' in MEDLEMMAR['kim'])[1]",
+            expected: false,
+            inputs: [],
+          },
+          {
+            description: 'Ett upptaget namn ger 409',
+            code: "[__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}).status for _ in range(2)]",
+            expected: [201, 409],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/registrera',
+          kind: 'form',
+          body: 'namn=kim&losenord=kaffe-och-bulle',
+        },
+      },
+      {
+        title: 'Logga in',
+        why: 'check_password_hash räknar ut hashen igen med samma salt. Samma svar för okänt namn och fel lösenord, så att ingen kan ta reda på vilka som är medlemmar.',
+        xp: 15,
+        description: 'Medlemmarna ska kunna logga in.',
+        task: "Uppgift: `POST /login` svarar `'Hej kim!'`, eller `'Fel namn eller lösenord'` med 401 – samma svar för okänt namn och fel lösenord.",
+        solution: MEDLEM_2,
+        hints: [
+          'hashen = MEDLEMMAR.get(namn)',
+          "if hashen is None or not check_password_hash(hashen, request.form['losenord']):",
+          "return 'Fel namn eller lösenord', 401",
+        ],
+        tests: [
+          {
+            description: 'Kim loggar in',
+            code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}), __post('/login', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}).text)[1]",
+            expected: 'Hej kim!',
+            inputs: [],
+          },
+          {
+            description: 'Samma svar för okänt namn och fel lösenord',
+            code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}), [[s.status, s.text] for s in [__post('/login', form={'namn': 'bo', 'losenord': 'x'}), __post('/login', form={'namn': 'kim', 'losenord': 'fel'})]])[1]",
+            expected: [
+              [401, 'Fel namn eller lösenord'],
+              [401, 'Fel namn eller lösenord'],
+            ],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/login',
+          kind: 'form',
+          body: 'namn=kim&losenord=kaffe-och-bulle',
+        },
+      },
+      {
+        title: 'Krav på lösenordet',
+        why: 'Hashen skyddar inte ett lösenord som står först i varje ordlista. Kravet görs vid registreringen, innan något sparas.',
+        xp: 20,
+        description: 'Föreningen vill ha långa lösenord.',
+        task: 'Uppgift: `/registrera` svarar 400 om lösenordet är kortare än 12 tecken eller finns i `VANLIGA` (oavsett stora och små bokstäver).',
+        solution: MEDLEM_3,
+        hints: [
+          "VANLIGA = {'123456789012', 'qwertyuiop12', 'foreningen12'}",
+          'if len(losenord) < 12 or losenord.lower() in VANLIGA:',
+          'Kolla innan du sparar.',
+        ],
+        tests: [
+          {
+            description: 'Korta och vanliga lösenord ger 400',
+            code: "[__post('/registrera', form={'namn': n, 'losenord': p}).status for n, p in [('a', 'kort'), ('b', 'Foreningen12')]]",
+            expected: [400, 400],
+            inputs: [],
+          },
+          {
+            description: 'Ett långt lösenord går bra',
+            code: "__post('/registrera', form={'namn': 'kim', 'losenord': 'kaffe-och-bulle'}).status",
+            expected: 201,
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/registrera',
+          kind: 'form',
+          body: 'namn=bo&losenord=kort',
+        },
+      },
+    ],
+  },
+  {
+    id: 'proj-kodlas',
+    track: 'losenord',
+    title: 'Kodlåset',
+    reward: { emoji: '🔢', name: 'Kodlås' },
+    summary: 'Ett digitalt kodlås som inte går att gissa sig förbi.',
+    steps: [
+      {
+        title: 'Öppna med koden',
+        why: 'Koden sparas som en hash, precis som ett lösenord. Den som läser koden i appen ser bara hashen.',
+        xp: 15,
+        description: 'Dörren öppnas med en fyrsiffrig kod.',
+        task: "Uppgift: `POST /oppna` med `kod` svarar `'Dörren är öppen!'` om `check_password_hash(KOD, kod)` stämmer, annars `'Fel kod'` med 401.",
+        starterCode: `${LAS_HEAD}\n# Steg 1: öppna\n`,
+        solution: LAS_1,
+        hints: [
+          "@app.post('/oppna')",
+          "check_password_hash(KOD, request.form.get('kod', ''))",
+          "return 'Fel kod', 401",
+        ],
+        tests: [
+          {
+            description: 'Rätt kod öppnar',
+            code: "__post('/oppna', form={'kod': '4711'}).text",
+            expected: 'Dörren är öppen!',
+          },
+          {
+            description: 'Fel kod ger 401',
+            code: "__post('/oppna', form={'kod': '1234'}).status",
+            expected: 401,
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/oppna',
+          kind: 'form',
+          body: 'kod=1234',
+        },
+      },
+      {
+        title: 'Spärra efter tre fel',
+        why: 'En fyrsiffrig kod har bara 10 000 möjligheter – en loop gissar dem på några sekunder. Spärren gör att man bara hinner tre.',
+        xp: 20,
+        description: 'Efter tre fel i rad ska låset spärras.',
+        task: "Uppgift: Räkna fel i `FEL = {'antal': 0}`. Från och med tredje felet svarar `/oppna` `'Låset är spärrat'` med 429, även för rätt kod. Rätt kod före dess nollställer.",
+        solution: LAS_2,
+        hints: [
+          "FEL = {'antal': 0}",
+          "if FEL['antal'] >= 3:\n    return 'Låset är spärrat', 429",
+          "FEL['antal'] += 1 vid fel, FEL['antal'] = 0 vid rätt",
+        ],
+        tests: [
+          {
+            description: 'Tre fel spärrar',
+            code: "([__post('/oppna', form={'kod': '0000'}) for _ in range(3)], __post('/oppna', form={'kod': '4711'}).status)[1]",
+            expected: 429,
+            inputs: [],
+          },
+          {
+            description: 'Två fel och sedan rätt öppnar',
+            code: "([__post('/oppna', form={'kod': '0000'}) for _ in range(2)], __post('/oppna', form={'kod': '4711'}).text)[1]",
+            expected: 'Dörren är öppen!',
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/oppna',
+          kind: 'form',
+          body: 'kod=0000',
+        },
+      },
+      {
+        title: 'Ett säkerhetstest',
+        why: 'Testet gissar fel tre gånger och provar sedan rätt kod. Rättningen kör det också mot låset utan spärr, där fjärde försöket öppnar.',
+        xp: 20,
+        description: 'Sist ett test för spärren.',
+        task: "Uppgift: Skriv `test_fjarde_forsoket_stoppas(client)`. Det provar `'0000'`, `'1111'` och `'2222'`, sedan `'4711'`, och kollar med `assert` att statuskoden är 429.",
+        solution: `${LAS_2}${LAS_TEST}`,
+        hints: [
+          'def test_fjarde_forsoket_stoppas(client):',
+          "for kod in ['0000', '1111', '2222']:\n    client.post('/oppna', data={'kod': kod})",
+          'assert svar.status_code == 429',
+        ],
+        tests: [
+          {
+            description: 'Testet går igenom för låset med spärr',
+            code: '__raises(test_fjarde_forsoket_stoppas, app.test_client())',
+            expected: null,
+          },
+          {
+            description: 'Testet stoppar låset utan spärr',
+            code: `__raises(test_fjarde_forsoket_stoppas, __app_fran(${JSON.stringify(LAS_1)}).test_client())`,
+            expected: 'AssertionError',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'proj-bytlosenord',
+    track: 'losenord',
+    title: 'Byt lösenord',
+    reward: { emoji: '🔁', name: 'Nyckelring' },
+    summary:
+      'Att byta lösenord är också en inloggning – det gamla måste stämma.',
+    steps: [
+      {
+        title: 'Bevisa att det är du',
+        why: 'Den som lånat en olåst dator, eller stulit en session, ska inte kunna byta lösenord och låsa ute ägaren. Därför måste det gamla lösenordet stämma.',
+        xp: 15,
+        description: 'Ada vill byta lösenord.',
+        task: "Uppgift: `POST /byt` med `namn`, `gammalt` och `nytt` byter lösenord och svarar `'Lösenordet är bytt!'`. Stämmer inte det gamla (eller namnet inte finns) blir svaret `'Fel namn eller lösenord'` med 401.",
+        starterCode: `${BYT_HEAD}\n# Steg 1: byt lösenord\n`,
+        solution: BYT_1,
+        hints: [
+          'hashen = ANVANDARE.get(namn)',
+          "if hashen is None or not check_password_hash(hashen, request.form['gammalt']):",
+          'ANVANDARE[namn] = generate_password_hash(nytt)',
+        ],
+        tests: [
+          {
+            description: 'Ada byter med rätt gammalt lösenord',
+            code: `(${byt('gammalt-losenord-1', 'nytt-langt-losenord')}.text, check_password_hash(ANVANDARE['ada'], 'nytt-langt-losenord'))`,
+            expected: ['Lösenordet är bytt!', true],
+            inputs: [],
+          },
+          {
+            description: 'Fel gammalt lösenord ger 401 och byter inget',
+            code: `(${byt('gissat', 'angriparens-losen')}.status, check_password_hash(ANVANDARE['ada'], 'gammalt-losenord-1'))`,
+            expected: [401, true],
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/byt',
+          kind: 'form',
+          body: 'namn=ada&gammalt=gammalt-losenord-1&nytt=nytt-langt-losenord',
+        },
+      },
+      {
+        title: 'Krav på det nya',
+        why: 'Samma krav som vid registreringen, och det nya får inte vara samma som det gamla – annars är bytet bara på låtsas.',
+        xp: 15,
+        description: 'Det nya lösenordet ska vara bra.',
+        task: "Uppgift: Är det nya kortare än 12 tecken eller samma som det gamla blir svaret `{'fel': …}` med 400.",
+        solution: BYT_2,
+        hints: [
+          "nytt = request.form['nytt']",
+          "if len(nytt) < 12 or nytt == request.form['gammalt']:",
+          "return {'fel': 'Minst 12 tecken, och inte samma som förut'}, 400",
+        ],
+        tests: [
+          {
+            description: 'För kort ger 400',
+            code: `${byt('gammalt-losenord-1', 'kort')}.status`,
+            expected: 400,
+          },
+          {
+            description: 'Samma som förut ger 400',
+            code: `${byt('gammalt-losenord-1', 'gammalt-losenord-1')}.status`,
+            expected: 400,
+          },
+          {
+            description: 'Ett bra nytt lösenord går',
+            code: `${byt('gammalt-losenord-1', 'nytt-langt-losenord')}.status`,
+            expected: 200,
+            inputs: [],
+          },
+        ],
+        request: {
+          method: 'POST',
+          path: '/byt',
+          kind: 'form',
+          body: 'namn=ada&gammalt=gammalt-losenord-1&nytt=kort',
+        },
+      },
+      {
+        title: 'Ett säkerhetstest',
+        why: 'Testet försöker byta utan att kunna det gamla lösenordet. Rättningen kör det också mot en version som inte kollar det gamla.',
+        xp: 20,
+        description: 'Sist ett test, så att kollen aldrig försvinner.',
+        task: "Uppgift: Skriv `test_fel_gammalt_losenord_kan_inte_byta(client)`. Det försöker byta `ada`s lösenord med `gammalt` satt till `'gissat'` och kollar med `assert` att statuskoden är 401.",
+        solution: `${BYT_2}${BYT_TEST}`,
+        hints: [
+          'def test_fel_gammalt_losenord_kan_inte_byta(client):',
+          "svar = client.post('/byt', data={'namn': 'ada', 'gammalt': 'gissat', 'nytt': 'angriparens-nya-losen'})",
+          'assert svar.status_code == 401',
+        ],
+        tests: [
+          {
+            description: 'Testet går igenom för din app',
+            code: '__raises(test_fel_gammalt_losenord_kan_inte_byta, app.test_client())',
+            expected: null,
+          },
+          {
+            description: 'Testet stoppar en app som inte kollar det gamla',
+            code: `__raises(test_fel_gammalt_losenord_kan_inte_byta, __app_fran(${JSON.stringify(BYT_SARBAR)}).test_client())`,
             expected: 'AssertionError',
           },
         ],

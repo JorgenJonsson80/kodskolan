@@ -54,4 +54,21 @@ export const RESOURCES = {
       video: 'content security policy explained',
     },
   ],
+  losenord: [
+    {
+      topic: 'Spara lösenord rätt',
+      read: 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html',
+      video: 'password hashing salt explained',
+    },
+    {
+      topic: 'Inloggning och brute force',
+      read: 'https://portswigger.net/web-security/authentication',
+      video: 'brute force attack rate limiting explained',
+    },
+    {
+      topic: 'Har ditt konto läckt?',
+      read: 'https://haveibeenpwned.com/',
+      video: 'have i been pwned explained',
+    },
+  ],
 };

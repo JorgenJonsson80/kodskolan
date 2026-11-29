@@ -400,4 +400,121 @@ def forum():
       path: "/?namn=<script>document.body.innerHTML = 'Hackad!'</script>",
     },
   },
+  losenord: {
+    id: 'losenord-boss',
+    track: 'losenord',
+    title: 'Boss: Klubbens konton',
+    isBoss: true,
+    xp: 60,
+    description:
+      BOSS_INTRO +
+      'Schackklubbens konton har fyra brister i hur lösenorden hanteras. Laga alla.',
+    task: `Uppgift: Laga kontona.
+  1. Lösenorden sparas med \`generate_password_hash\` och kollas med \`check_password_hash\`.
+  2. \`/registrera\` nekar lösenord som är kortare än 12 tecken eller finns i \`VANLIGA\` (400).
+  3. \`/login\` svarar \`'Fel namn eller lösenord'\` med 401 för både okänt namn och fel lösenord.
+  4. Från och med femte misslyckade inloggningen för ett namn svarar \`/login\` 429, tills en inloggning lyckas.`,
+    starterCode: `from flask import Flask, request
+
+app = Flask(__name__)
+
+ANVANDARE = {}
+VANLIGA = {'123456789012', 'qwertyuiop12', 'schack123456'}
+
+
+@app.post('/registrera')
+def registrera():
+    namn = request.form['namn']
+    if namn in ANVANDARE:
+        return {'fel': 'Namnet är upptaget'}, 409
+    ANVANDARE[namn] = request.form['losenord']
+    return 'Kontot är skapat!', 201
+
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    if namn not in ANVANDARE:
+        return 'Användaren finns inte', 404
+    if ANVANDARE[namn] != request.form['losenord']:
+        return 'Fel lösenord', 401
+    return f'Välkommen {namn}!'
+`,
+    solution: `from flask import Flask, request
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+
+ANVANDARE = {}
+VANLIGA = {'123456789012', 'qwertyuiop12', 'schack123456'}
+MISSLYCKADE = {}
+
+
+@app.post('/registrera')
+def registrera():
+    namn = request.form['namn']
+    losenord = request.form['losenord']
+    if namn in ANVANDARE:
+        return {'fel': 'Namnet är upptaget'}, 409
+    if len(losenord) < 12 or losenord.lower() in VANLIGA:
+        return {'fel': 'Minst 12 tecken, och inget vanligt lösenord'}, 400
+    ANVANDARE[namn] = generate_password_hash(losenord)
+    return 'Kontot är skapat!', 201
+
+
+@app.post('/login')
+def login():
+    namn = request.form['namn']
+    if MISSLYCKADE.get(namn, 0) >= 5:
+        return 'För många försök. Vänta en stund.', 429
+    hashen = ANVANDARE.get(namn)
+    if hashen is None or not check_password_hash(hashen, request.form['losenord']):
+        MISSLYCKADE[namn] = MISSLYCKADE.get(namn, 0) + 1
+        return 'Fel namn eller lösenord', 401
+    MISSLYCKADE.pop(namn, None)
+    return f'Välkommen {namn}!'
+`,
+    hints: [],
+    tests: [
+      {
+        description: 'Kim registrerar sig och loggar in',
+        code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}).status, __post('/login', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}).text)",
+        expected: [201, 'Välkommen kim!'],
+        inputs: [],
+      },
+      {
+        description: 'Lösenordet sparas inte i klartext',
+        code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}), 'springare' in ANVANDARE['kim'])[1]",
+        expected: false,
+        inputs: [],
+      },
+      {
+        description: 'Korta och vanliga lösenord ger 400',
+        code: "[__post('/registrera', form={'namn': n, 'losenord': p}).status for n, p in [('a', 'kort'), ('b', 'SCHACK123456')]]",
+        expected: [400, 400],
+        inputs: [],
+      },
+      {
+        description: 'Samma svar för okänt namn och fel lösenord',
+        code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}), [[s.status, s.text] for s in [__post('/login', form={'namn': 'okand', 'losenord': 'x'}), __post('/login', form={'namn': 'kim', 'losenord': 'fel'})]])[1]",
+        expected: [
+          [401, 'Fel namn eller lösenord'],
+          [401, 'Fel namn eller lösenord'],
+        ],
+        inputs: [],
+      },
+      {
+        description: 'Fem fel stänger, även för rätt lösenord',
+        code: "(__post('/registrera', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}), [__post('/login', form={'namn': 'kim', 'losenord': 'fel'}) for _ in range(5)], __post('/login', form={'namn': 'kim', 'losenord': 'springare-pa-f3'}).status)[2]",
+        expected: 429,
+        inputs: [],
+      },
+    ],
+    request: {
+      method: 'POST',
+      path: '/login',
+      kind: 'form',
+      body: 'namn=okand&losenord=x',
+    },
+  },
 };

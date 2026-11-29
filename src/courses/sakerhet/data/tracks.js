@@ -66,4 +66,28 @@ export const TRACKS = [
       },
     ],
   },
+  {
+    id: 'losenord',
+    title: 'Lösenord',
+    teaches: [
+      'hash',
+      'ordlistor',
+      'salt',
+      'generate_password_hash',
+      'rate limiting',
+      'user enumeration',
+    ],
+    reward: { emoji: '🧂', name: 'Saltkar' },
+    canBuild: 'en inloggning där en läckt databas inte avslöjar några lösenord',
+    docs: [
+      {
+        title: 'Password Storage Cheat Sheet (OWASP)',
+        url: 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html',
+      },
+      {
+        title: 'werkzeug.security',
+        url: 'https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security',
+      },
+    ],
+  },
 ];

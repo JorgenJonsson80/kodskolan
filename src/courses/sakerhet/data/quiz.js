@@ -178,4 +178,48 @@ export const QUIZ = {
         'javascript:alert(1) har inga < eller >. Därför behövs en allowlist för hur länken får börja, t.ex. bara https://.',
     },
   ],
+  losenord: [
+    {
+      question: 'Varför sparar man en hash i stället för lösenordet?',
+      options: [
+        'Så att en läckt databas inte avslöjar lösenorden direkt',
+        'Så att inloggningen går snabbare',
+        'Så att lösenorden tar mindre plats',
+        'Så att användaren slipper komma ihåg sitt lösenord',
+      ],
+      explain:
+        'En hash går inte att räkna baklänges. Angriparen måste gissa, och med salt och en långsam metod tar det lång tid.',
+    },
+    {
+      question: 'Vad blir a == b?',
+      code: "from werkzeug.security import generate_password_hash\n\na = generate_password_hash('hunter2')\nb = generate_password_hash('hunter2')",
+      check: 'a == b',
+      options: ['False', 'True', 'None', "'hunter2'"],
+      explain:
+        'Varje hash får ett nytt slumpat salt, så samma lösenord ger olika hashar. check_password_hash läser saltet ur hashen och kan ändå jämföra.',
+    },
+    {
+      question: 'Varför ska man inte hasha lösenord med bara sha256?',
+      options: [
+        'Den är snabb, så en angripare hinner gissa miljarder gånger i sekunden',
+        'Den går att räkna baklänges',
+        'Den ger olika svar varje gång',
+        'Den fungerar bara för korta lösenord',
+      ],
+      explain:
+        'sha256 är byggd för att vara snabb. Lösenord hashas med metoder som är långsamma med flit, som scrypt, bcrypt eller pbkdf2.',
+    },
+    {
+      question:
+        'Varför ska inloggningen svara likadant för okänt namn och fel lösenord?',
+      options: [
+        'Annars kan en angripare ta reda på vilka konton som finns',
+        'Det går snabbare',
+        'Annars blir användaren förvirrad',
+        'Flask kräver det',
+      ],
+      explain:
+        'Olika svar avslöjar vilka namn som finns (user enumeration). Då behöver angriparen bara gissa lösenord för dem.',
+    },
+  ],
 };

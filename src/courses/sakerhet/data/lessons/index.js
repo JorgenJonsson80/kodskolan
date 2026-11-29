@@ -1,6 +1,7 @@
 import { ANGRIPARE } from './angripare';
 import { BOSSES } from './bossar';
 import { INJEKTION } from './injektion';
+import { LOSENORD } from './losenord';
 import { XSS } from './xss';
 
 // Alla övningar i banornas ordning, med bossen sist i varje bana. Se
@@ -12,4 +13,6 @@ export const LESSONS = [
   BOSSES.injektion,
   ...XSS,
   BOSSES.xss,
+  ...LOSENORD,
+  BOSSES.losenord,
 ];

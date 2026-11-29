@@ -127,6 +127,46 @@ export const IDEAS = [
     ],
     extra: 'Läs om CSP på MDN. Vad gör default-src och img-src?',
   },
+  {
+    id: 'idea-saltlabbet',
+    track: 'losenord',
+    emoji: '🧪',
+    title: 'Saltlabbet',
+    summary: 'Se med egna ögon vad ett salt gör med en hash.',
+    goals: [
+      'Hasha samma lösenord med hashlib.sha256 tre gånger och skriv ut resultaten.',
+      'Gör samma sak med generate_password_hash och jämför.',
+      'Dela upp resultatet från generate_password_hash vid $ och skriv ut metod, salt och hash var för sig.',
+    ],
+    extra:
+      'Mät med time.time() hur lång tid 100 sha256 och 10 generate_password_hash tar.',
+  },
+  {
+    id: 'idea-ordlistan',
+    track: 'losenord',
+    emoji: '📖',
+    title: 'Din egen ordlista',
+    summary: 'Bygg varianter av ett ord, som angripare gör.',
+    goals: [
+      'Ta ett ord, t.ex. sommar, och gör varianter: med årtal, stor första bokstav och ! på slutet.',
+      'Hasha några av varianterna med sha256 och lägg dem i en "läckt" tabell.',
+      'Knäck tabellen med dina varianter och räkna hur många du hittar.',
+    ],
+    extra: 'Byt ut a mot 4 och o mot 0. Hjälper det mot ordlistan?',
+  },
+  {
+    id: 'idea-losenordsmatare',
+    track: 'losenord',
+    emoji: '📏',
+    title: 'Lösenordsmätaren',
+    summary: 'En route som säger hur bra ett lösenord är.',
+    goals: [
+      'Gör POST /mat som tar emot ett lösenord och svarar med ett betyg 1–3.',
+      'Ge betyg efter längd: under 12 är 1, 12–19 är 2, 20 eller fler är 3.',
+      'Ge alltid 1 om lösenordet finns i en lista med vanliga lösenord.',
+    ],
+    extra: 'Svara också med ett tips, t.ex. att lägga till ett ord till.',
+  },
 ];
 
 const goalLines = idea =>
