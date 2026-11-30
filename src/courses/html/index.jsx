@@ -47,8 +47,9 @@ export default {
         .replace(/\s/g, ''),
     tips: (
       <>
-        <kbd>Tab</kbd> drar in två mellanslag · skriv <code>&lt;</code> så
-        föreslås taggar
+        skriv <code>div</code> och tryck <kbd>Tab</kbd> så blir det en hel tagg
+        · <kbd>Tab</kbd> drar annars in två mellanslag · skriv <code>&lt;</code>{' '}
+        så föreslås taggar
       </>
     ),
   },

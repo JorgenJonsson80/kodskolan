@@ -57,6 +57,11 @@ i riktig Chrome (vitest browser mode med Playwright), där layouten mäts.
   `<style>`). Säger också var en tagg stängs och vilken tagg den ligger i.
   Lägg till taggar, attribut och CSS-egenskaper i tabellerna överst när
   nya banor använder dem.
+- `editor/shortcuts.js` – som Emmet: Tab efter `div`, `img`, `p.intro`
+  eller `section#om` skriver hela taggen (`tagExpansion`), och ett attribut
+  ur förslagen blir `alt=""` med markören mellan citattecknen
+  (`htmlCompletion`). `editor/extensions.js` bygger därför språket själv i
+  stället för att använda `html()`.
 - `runner/evaluate.js` – gör om svaret till feedback i klartext.
   `showValue` visar värden som JSON.
 - `runner/friendlyErrors.js` – förklaringar på svenska av fel i
