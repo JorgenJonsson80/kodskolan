@@ -4,6 +4,7 @@ import SiteFooter from '../core/components/SiteFooter';
 import { useAccount } from '../core/lib/useAccount';
 import {
   classReport,
+  codeAndClassUrl,
   createClass,
   deleteClass,
   fetchClassData,
@@ -28,6 +29,56 @@ async function loadSummaries(courseIds) {
     ).map(async course => [course.id, await course.summary()]),
   );
   return Object.fromEntries(entries);
+}
+
+// En länk som både löser in gruppens tillgångskod och tar eleverna till
+// klassen, t.ex. för en träff där alla får samma kod. Koderna skapas i
+// Supabase (docs/TILLGANG.md).
+function CodeLink({ classCode }) {
+  const [accessCode, setAccessCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const url = accessCode.trim()
+    ? codeAndClassUrl(accessCode.trim().toUpperCase(), classCode)
+    : null;
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // Länken står synlig att kopiera för hand.
+    }
+  }
+
+  return (
+    <details className="code-link">
+      <summary>🎟️ Har gruppen en tillgångskod?</summary>
+      <p className="muted">
+        Skriv den här, så får du en länk där eleverna skapar konto, löser in
+        koden och går med i klassen på samma sida.
+      </p>
+      <input
+        placeholder="Koden, t.ex. PINK-2026"
+        aria-label="Tillgångskoden"
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        value={accessCode}
+        onChange={event => {
+          setAccessCode(event.target.value);
+          setCopied(false);
+        }}
+      />
+      {url && (
+        <p>
+          <a href={url}>{url.replace(/^https?:\/\//, '')}</a>{' '}
+          <button type="button" onClick={handleCopy}>
+            {copied ? '✓ Kopierad' : '📋 Kopiera länken'}
+          </button>
+        </p>
+      )}
+    </details>
+  );
 }
 
 function ClassView({ item, onDeleted }) {
@@ -87,6 +138,7 @@ function ClassView({ item, onDeleted }) {
           {copied ? '✓ Kopierad' : '📋 Kopiera länken'}
         </button>
       </p>
+      <CodeLink classCode={item.join_code} />
       {state.status === 'loading' && <p className="muted">Hämtar klassen…</p>}
       {state.status === 'error' && (
         <p className="feedback-error">

@@ -36,7 +36,13 @@ values ('TESTA-2026', 30, 20, '2027-01-01', 'Testare hösten 2026');
 - `max_uses` och `redeem_by` null betyder att det inte finns något tak.
 
 Skicka länken `https://kodskolan.nu/konto?kod=TESTA-2026`.
-Den som öppnar den loggar in och trycker på Lös in koden.
+Den som öppnar den möts av en välkomstruta, skapar konto och trycker på
+Lös in koden. Koden väntar i webbläsaren medan kontot bekräftas via mejlet.
+
+Ska gruppen också vara en klass i lärarvyn (t.ex. en träff), skapa
+klassen på `/larare` och skriv koden under "Har gruppen en tillgångskod?".
+Då blir länken `https://kodskolan.nu/konto?kod=TESTA-2026&klass=AB12CD`,
+och eleverna löser in koden och går med i klassen på samma sida.
 
 ## Ge en person tillgång direkt, utan kod
 

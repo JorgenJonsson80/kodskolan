@@ -18,6 +18,8 @@ import { readJson, writeJson } from '../core/lib/storage';
 import { COURSES } from './courses';
 import ProfileSection from './ProfileSection';
 import MyClasses from './MyClasses';
+import JoinClassForm from './JoinClassForm';
+import { CLASS_PARAM, fetchClassName, PENDING_CLASS_KEY } from './classes';
 import {
   clearLocalData,
   deleteMyAccount,
@@ -98,15 +100,55 @@ const courseName = courseId =>
     ? 'Alla kurser'
     : (COURSES.find(course => course.id === courseId)?.name ?? courseId);
 
-// Koden från /konto?kod=TESTA, eller den som sparats innan inloggningen
-// (som leder tillbaka hit utan ?kod).
-function initialCode() {
-  const fromUrl = new URLSearchParams(window.location.search).get(CODE_PARAM);
+// Koden eller klassen från adressen (/konto?kod=TESTA&klass=AB12CD), eller
+// den som sparats innan inloggningen (som leder tillbaka hit utan dem).
+function pendingFromUrl(param, key) {
+  const fromUrl = new URLSearchParams(window.location.search).get(param);
   if (fromUrl) {
-    writeJson(PENDING_CODE_KEY, fromUrl);
+    writeJson(key, fromUrl);
     return fromUrl;
   }
-  return readJson(PENDING_CODE_KEY, '', value => typeof value === 'string');
+  return readJson(key, '', value => typeof value === 'string');
+}
+
+const initialCode = () => pendingFromUrl(CODE_PARAM, PENDING_CODE_KEY);
+const initialClass = () => pendingFromUrl(CLASS_PARAM, PENDING_CLASS_KEY);
+
+// Klassen från länken: namnet läraren ser och Gå med i klassen.
+function ClassSection({ code, className, onJoined }) {
+  const [joined, setJoined] = useState(false);
+  return (
+    <section id="klass">
+      <h2>Klassen {className ?? code}</h2>
+      {className === null ? (
+        <p className="muted">Det finns ingen klass med koden {code}.</p>
+      ) : joined ? (
+        <>
+          <p className="feedback-success">
+            ✓ Du är med i {className}! Läraren ser nu hur det går för dig.
+          </p>
+          <a className="primary-button" href={import.meta.env.BASE_URL}>
+            Börja koda →
+          </a>
+        </>
+      ) : (
+        <>
+          <p className="muted">
+            Läraren ser vilka övningar du klarat och hur många du klarat per dag
+            – inte din kod. Du kan lämna klassen när du vill, här på Mitt konto.
+          </p>
+          <JoinClassForm
+            code={code}
+            onJoined={() => {
+              writeJson(PENDING_CLASS_KEY, null);
+              setJoined(true);
+              onJoined();
+            }}
+          />
+        </>
+      )}
+    </section>
+  );
 }
 
 // Full tillgång: vad man har och rutan för en tillgångskod.
@@ -380,7 +422,24 @@ export default function AccountPage() {
   // förra besöket) handlar sidan om den: kontot och koden först, och
   // texten om vad som sparas efter.
   const [arrivedWithCode] = useState(initialCode);
-  const codeFirst = account.isAvailable && Boolean(arrivedWithCode);
+  const [arrivedWithClass] = useState(initialClass);
+  const codeFirst =
+    account.isAvailable && Boolean(arrivedWithCode || arrivedWithClass);
+  // undefined medan namnet hämtas, null om klassen inte finns.
+  const [className, setClassName] = useState(undefined);
+  // Mina klasser längre ner hämtas om när man gått med.
+  const [classVersion, setClassVersion] = useState(0);
+  useEffect(() => {
+    if (!arrivedWithClass || !account.isAvailable) return;
+    let ignore = false;
+    fetchClassName(arrivedWithClass).then(
+      found => !ignore && setClassName(found ?? null),
+      () => !ignore && setClassName(null),
+    );
+    return () => {
+      ignore = true;
+    };
+  }, [arrivedWithClass, account.isAvailable]);
   const accessSection = account.isAvailable && account.isReady && (
     <AccessSection account={account} />
   );
@@ -447,10 +506,27 @@ export default function AccountPage() {
           <>
             {codeFirst && !account.user && (
               <section className="home-intro">
-                <h2>🎟️ Välkommen! Du har en kod</h2>
+                <h2>
+                  {arrivedWithCode
+                    ? '🎟️ Välkommen! Du har en kod'
+                    : '👋 Välkommen!'}
+                </h2>
                 <p>
-                  Med koden <strong>{arrivedWithCode}</strong> får du full
-                  tillgång. Så här löser du in den:
+                  {arrivedWithCode && (
+                    <>
+                      Med koden <strong>{arrivedWithCode}</strong> får du full
+                      tillgång
+                      {arrivedWithClass ? ', och du' : '.'}
+                    </>
+                  )}
+                  {arrivedWithClass && (
+                    <>
+                      {arrivedWithCode ? ' ' : 'Du '}
+                      går med i klassen{' '}
+                      <strong>{className ?? arrivedWithClass}</strong>.
+                    </>
+                  )}{' '}
+                  Så här gör du:
                 </p>
                 <ol>
                   <li>
@@ -462,9 +538,18 @@ export default function AccountPage() {
                     länken vi skickar, så bekräftas kontot och du kommer
                     tillbaka hit.
                   </li>
-                  <li>
-                    Tryck på <strong>Lös in koden</strong>.
-                  </li>
+                  {arrivedWithCode && (
+                    <li>
+                      Tryck på <strong>Lös in koden</strong>.
+                    </li>
+                  )}
+                  {arrivedWithClass && (
+                    <li>
+                      Skriv ditt namn och tryck på{' '}
+                      <strong>Gå med i klassen</strong>. Läraren ser vilka
+                      övningar du klarat, inte din kod.
+                    </li>
+                  )}
                 </ol>
               </section>
             )}
@@ -482,12 +567,21 @@ export default function AccountPage() {
             )}
 
             {codeFirst && account.user && accessSection}
+            {account.user && arrivedWithClass && (
+              <ClassSection
+                code={arrivedWithClass}
+                className={className}
+                onJoined={() => setClassVersion(count => count + 1)}
+              />
+            )}
             {account.user && <PasswordForm account={account} />}
             {codeFirst && privacy}
             {!codeFirst && accessSection}
 
             {account.user && <ProfileSection account={account} />}
-            {account.user && <MyClasses account={account} />}
+            {account.user && (
+              <MyClasses key={`klasser-${classVersion}`} account={account} />
+            )}
 
             <section>
               <h2>Ladda ner din data</h2>

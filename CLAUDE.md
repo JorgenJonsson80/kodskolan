@@ -38,7 +38,9 @@ av quizfrågor från klara banor (`core/lib/review.js`, `ReviewDialog.jsx`,
 bara i localStorage), publik profil `/profil/<namn>` (`src/app/profile.js`,
 `ProfilePage.jsx`, `ProfileSection.jsx` på /konto) och lärarvyn `/larare`
 med `/klass/<kod>` (`src/app/classes.js`, `TeacherPage.jsx`,
-`JoinClassPage.jsx`, `MyClasses.jsx`). Läraren läser framstegen med
+`JoinClassPage.jsx`, `JoinClassForm.jsx`, `MyClasses.jsx`;
+`/konto?kod=…&klass=…` löser in en kod och går med i klassen på samma
+sida). Läraren läser framstegen med
 `class_progress()`, aldrig `course_progress` direkt – där ligger elevens kod.
 
 Säkerhet: JS-kursens förhandsvisning körs i en sandlåda utan origin

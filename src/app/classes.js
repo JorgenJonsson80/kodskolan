@@ -1,3 +1,4 @@
+import { CODE_PARAM } from '../core/lib/access';
 import { localDay } from '../core/lib/activity';
 import { supabase } from '../core/lib/supabase';
 
@@ -7,6 +8,14 @@ import { supabase } from '../core/lib/supabase';
 
 export const joinUrl = code =>
   `${window.location.origin}${import.meta.env.BASE_URL}klass/${code}`;
+
+// En länk som både löser in en tillgångskod och tar eleven till klassen:
+// /konto?kod=PINK-2026&klass=AB12CD. Klassen väntar i localStorage medan
+// eleven skapar konto, som koden (PENDING_CODE_KEY i core/lib/access.js).
+export const CLASS_PARAM = 'klass';
+export const PENDING_CLASS_KEY = 'kodskolan-klass';
+export const codeAndClassUrl = (accessCode, classCode) =>
+  `${window.location.origin}${import.meta.env.BASE_URL}konto?${CODE_PARAM}=${encodeURIComponent(accessCode)}&${CLASS_PARAM}=${encodeURIComponent(classCode)}`;
 
 const check = ({ data, error }) => {
   if (error) throw error;

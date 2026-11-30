@@ -661,6 +661,30 @@
   margin: 4px 0;
 }
 
+/* Lärarvyn: länken som löser in en kod och går med i klassen. */
+.code-link {
+  margin: 8px 0 12px;
+}
+
+.code-link summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.code-link input {
+  width: min(100%, 320px);
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.code-link a {
+  overflow-wrap: anywhere;
+}
+
 /* "5 dagar kvar" när tillgången snart tar slut. */
 .access-left {
   color: var(--xp);

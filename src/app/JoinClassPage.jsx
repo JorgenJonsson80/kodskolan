@@ -3,16 +3,15 @@ import AccountPanel from '../core/components/AccountPanel';
 import SiteFooter from '../core/components/SiteFooter';
 import { supabase } from '../core/lib/supabase';
 import { useAccount } from '../core/lib/useAccount';
-import { fetchClassName, joinClass } from './classes';
+import { fetchClassName } from './classes';
+import JoinClassForm from './JoinClassForm';
 
 // /klass/<kod>: eleven går med i lärarens klass. Läraren ser sedan vilka
 // övningar eleven klarat, men inte koden.
 export default function JoinClassPage({ code }) {
   const account = useAccount();
   const [className, setClassName] = useState(undefined);
-  const [name, setName] = useState('');
   const [joined, setJoined] = useState(false);
-  const [error, setError] = useState('');
   const home = import.meta.env.BASE_URL;
 
   useEffect(() => {
@@ -26,18 +25,6 @@ export default function JoinClassPage({ code }) {
       ignore = true;
     };
   }, [code]);
-
-  async function handleJoin(event) {
-    event.preventDefault();
-    setError('');
-    if (!name.trim()) return setError('Skriv namnet läraren ska se.');
-    try {
-      await joinClass(code, name);
-      setJoined(true);
-    } catch {
-      setError('Det gick inte att gå med. Kolla koden och försök igen.');
-    }
-  }
 
   let content;
   if (!supabase || className === null) {
@@ -68,25 +55,7 @@ export default function JoinClassPage({ code }) {
       </>
     );
   } else {
-    content = (
-      <form className="profile-form" onSubmit={handleJoin}>
-        <label>
-          Ditt namn, som läraren ser det
-          <input
-            value={name}
-            maxLength={60}
-            autoComplete="name"
-            onChange={event => setName(event.target.value)}
-          />
-        </label>
-        <div className="profile-buttons">
-          <button className="primary-button" type="submit">
-            Gå med i klassen
-          </button>
-        </div>
-        {error && <p className="feedback-error">{error}</p>}
-      </form>
-    );
+    content = <JoinClassForm code={code} onJoined={() => setJoined(true)} />;
   }
 
   return (

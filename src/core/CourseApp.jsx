@@ -247,6 +247,11 @@ function Academy({ course }) {
     );
   // Banor man testat sig förbi. De sparas bland de klara id:na.
   const passedTrackIds = passedTrackIdsFrom(completedIds, TRACKS);
+  // Före första klarade övningen visar menyn bara figuren, nivåtestet och
+  // banorna. Streak, Samling och Fortsätt träna kommer när det finns något
+  // att visa, så att den som aldrig kodat ser uppgiften och inte en
+  // instrumentpanel. Nivåtestet är kvar, för det är till för början.
+  const hasStarted = completedIds.length > 0;
   const growth = getGrowth(TRACKS, LESSONS, completedIds, passedTrackIds);
   const completion = courseCompletion(
     TRACKS,
@@ -604,7 +609,7 @@ function Academy({ course }) {
               lessonCount={LESSONS.length}
               moreComing={completion.moreComing}
             />
-            <DailyGoal {...activity} />
+            {(hasStarted || activity.streak > 0) && <DailyGoal {...activity} />}
             {dueReview.length > 0 && (
               <button
                 className="quiz-start"
@@ -614,14 +619,16 @@ function Academy({ course }) {
                 🔁 Repetera ({Math.min(dueReview.length, SESSION_SIZE)} frågor)
               </button>
             )}
-            <button
-              className="primary-button continue-button"
-              type="button"
-              onClick={() => selectLesson(nextUncompleted.id)}
-              disabled={!nextUncompleted}
-            >
-              Fortsätt träna →
-            </button>
+            {hasStarted && (
+              <button
+                className="primary-button continue-button"
+                type="button"
+                onClick={() => selectLesson(nextUncompleted.id)}
+                disabled={!nextUncompleted}
+              >
+                Fortsätt träna →
+              </button>
+            )}
             {completion.isComplete && (
               <button
                 className="primary-button diploma-button"
@@ -640,13 +647,15 @@ function Academy({ course }) {
                 🎯 Kan du redan lite? Gör nivåtestet och hoppa fram
               </button>
             )}
-            <Collection
-              tracks={TRACKS}
-              completedTrackIds={completedTrackIds}
-              testedOutTrackIds={testedOutTrackIds}
-              projects={PROJECTS}
-              completedIds={completedIds}
-            />
+            {hasStarted && (
+              <Collection
+                tracks={TRACKS}
+                completedTrackIds={completedTrackIds}
+                testedOutTrackIds={testedOutTrackIds}
+                projects={PROJECTS}
+                completedIds={completedIds}
+              />
+            )}
             <TrackList
               tracks={TRACKS}
               lessons={LESSONS}

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { classReport } from './classes';
+import { describe, expect, it, vi } from 'vitest';
+import { classReport, codeAndClassUrl } from './classes';
 
 describe('lärarvyn', () => {
   it('räknar klara övningar per kurs och veckans aktivitet', () => {
@@ -37,5 +37,18 @@ describe('lärarvyn', () => {
       week: 0,
       lastDay: null,
     });
+  });
+});
+
+describe('länken med kod och klass', () => {
+  it('löser in koden och tar eleven till klassen på /konto', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://kodskolan.nu' } });
+    const url = new URL(codeAndClassUrl('PINK-2026', 'AB12CD'));
+    expect(url.pathname).toMatch(/\/konto$/);
+    expect(url.searchParams.get('kod')).toBe('PINK-2026');
+    expect(url.searchParams.get('klass')).toBe('AB12CD');
+    expect(new URL(codeAndClassUrl('A&B', 'X')).searchParams.get('kod')).toBe(
+      'A&B',
+    );
   });
 });
