@@ -33,6 +33,9 @@ Streamlit-appen runt editorn. `meta.js` är det startsidan visar.
   och förslag efter punkt, byggt på `@lezer/python`-trädet. Lägg till
   nyckelord, inbyggda funktioner och metoder i tabellerna överst när nya
   banor använder dem.
+- `editor/calls.js` – vilka förslag som får `()` när man väljer dem
+  (`print` blir `print()`, via `core/lib/callParens.js`). Inte där en
+  funktion skickas vidare (`key=len`) eller en klass är en typ (`x: int`).
 - `runner/evaluate.js` – gör om svaret till feedback i klartext.
 - `runner/friendlyErrors.js` – Pythons fel förklarade på svenska.
   Pyodide saknar Pythons egna "Did you mean …?", så harness.py räknar fram

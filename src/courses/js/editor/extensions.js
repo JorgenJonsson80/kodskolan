@@ -6,6 +6,8 @@ import {
 import { indentUnit, syntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { callParens } from '../../../core/lib/callParens';
+import { jsCall } from './calls';
 import { describeAt, memberOptionsFor } from './codeInfo';
 
 // Inbyggda objekt som får förslag, t.ex. console. → log, error, table …
@@ -39,7 +41,8 @@ function memberCompletion(context) {
 }
 
 // JavaScript med JSX, två mellanslag per nivå som Prettier, och långa
-// rader bryts så att JSX inte försvinner åt höger.
+// rader bryts så att JSX inte försvinner åt höger. console.log ur
+// förslagen blir console.log().
 export const jsExtensions = () => [
   EditorView.lineWrapping,
   indentUnit.of('  '),
@@ -49,6 +52,7 @@ export const jsExtensions = () => [
   javascriptLanguage.data.of({
     autocomplete: scopeCompletionSource(BUILTINS),
   }),
+  callParens(jsCall),
 ];
 
 export const jsHover = (state, pos, side) =>

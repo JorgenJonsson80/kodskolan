@@ -273,6 +273,9 @@ const VALUES = [
   'punctuation',
 ];
 
+// Klasser i modulerna: datetime.date.today() ska inte få ().
+const CLASSES = ['date', 'timedelta'];
+
 // Kortnamn som alla använder, som pd för pandas.
 const ALIASES = { pd: 'pandas', st: 'streamlit' };
 
@@ -680,7 +683,11 @@ export function memberOptionsFor(tree, src, receiver) {
   if (module) {
     return Object.entries(MODULES[module].members).map(([name, info]) => ({
       label: name,
-      type: VALUES.includes(name) ? 'constant' : 'function',
+      type: VALUES.includes(name)
+        ? 'constant'
+        : CLASSES.includes(name)
+          ? 'class'
+          : 'function',
       detail: `modulen ${module}`,
       info: info.replaceAll('`', ''),
     }));

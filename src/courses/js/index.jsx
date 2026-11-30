@@ -82,7 +82,12 @@ export default {
         ? 'jsx'
         : 'js',
     normalize,
-    tips: <>förslag dyker upp när du skriver</>,
+    tips: (
+      <>
+        förslag dyker upp när du skriver · välj <code>log</code> efter{' '}
+        <code>console.</code> så blir det <code>console.log()</code>
+      </>
+    ),
   },
 
   errors: { errorTitle, explainError, icon: '🧭' },

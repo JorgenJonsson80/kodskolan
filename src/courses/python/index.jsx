@@ -58,7 +58,8 @@ export default {
       code.replace(/#.*$/gm, '').replace(/"/g, "'").replace(/\s/g, ''),
     tips: (
       <>
-        <kbd>Tab</kbd> drar in fyra mellanslag
+        <kbd>Tab</kbd> drar in fyra mellanslag · välj <code>print</code> ur
+        förslagen så blir det <code>print()</code>
       </>
     ),
   },

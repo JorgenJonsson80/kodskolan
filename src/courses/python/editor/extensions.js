@@ -1,6 +1,8 @@
 import { python, pythonLanguage } from '@codemirror/lang-python';
 import { indentUnit, syntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
+import { callParens } from '../../../core/lib/callParens';
+import { pythonCall } from './calls';
 import { describeAt, memberOptionsFor } from './codeInfo';
 
 // Förslag efter en punkt: `lista.` visar listmetoderna, när det syns
@@ -21,12 +23,13 @@ function memberCompletion(context) {
 }
 
 // Språket i editorn. PEP 8: fyra mellanslag per nivå, och Tab ger
-// mellanslag.
+// mellanslag. print ur förslagen blir print().
 export const pythonExtensions = () => [
   indentUnit.of('    '),
   EditorState.tabSize.of(4),
   python(),
   pythonLanguage.data.of({ autocomplete: memberCompletion }),
+  callParens(pythonCall),
 ];
 
 // Hovern: vad är det här och vad tillhör det?

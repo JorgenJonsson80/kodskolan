@@ -48,6 +48,11 @@ webbläsaren.
   - `friendlyErrors.js` förklarar vanliga felmeddelanden på svenska
 - `editor/codeInfo.js` – hover ("vad tillhör det här?") och förslag
   efter punkt, byggt på CodeMirrors syntaxträd
+- `editor/calls.js` – vilka förslag som får `()` när man väljer dem
+  (`console.log` blir `console.log()`, via `core/lib/callParens.js`).
+  Inte där funktionen skickas vidare (`onClick={spara}`,
+  `addEventListener('click', spara)`). TypeScript-kursen använder samma
+  regler.
 - `components/` – det bara JS visar: `Preview.jsx` (komponenten och
   renderloggen), `StepPanel.jsx`, `FileView.jsx`, `ErrorHint.jsx`.
 

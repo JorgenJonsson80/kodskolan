@@ -3,6 +3,8 @@ import { indentUnit } from '@codemirror/language';
 import { linter } from '@codemirror/lint';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { callParens } from '../../../core/lib/callParens';
+import { jsCall } from '../../js/editor/calls';
 import { explainTsError } from '../runner/friendlyErrors';
 import { completionsAt, diagnosticsFor, quickInfoAt } from '../runner/ts';
 import { firstSentence, KINDS, TS_WORDS } from './codeInfo';
@@ -73,6 +75,7 @@ export const tsExtensions = context => [
   EditorState.tabSize.of(2),
   javascript({ typescript: true, jsx: context === 'tsx' }),
   javascriptLanguage.data.of({ autocomplete: tsCompletion }),
+  callParens(jsCall),
   typeErrors,
 ];
 
