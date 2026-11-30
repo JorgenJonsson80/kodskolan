@@ -57,22 +57,42 @@ export const belongsTo = (prefix, userId) => {
   return owner === null || owner === userId;
 };
 
-// Vid utloggning tas allt bort som finns i kontot (det kommer tillbaka när
-// man loggar in), i alla kurser vars framsteg hör till kontot. Det som bara
-// finns här – Lekplatsen, Byggstudion och framsteg utan ägare – lämnas
-// kvar, eftersom det annars vore borta för gott. Det kan tömmas på /konto.
-export function clearAccountProgress(userId) {
+// Prefixen för kurserna vars framsteg hör till kontot.
+function accountPrefixes(userId) {
   let keys;
   try {
     keys = Object.keys(localStorage);
   } catch {
-    return;
+    return [];
   }
   const suffix = progressKeys('').owner;
-  for (const key of keys) {
-    if (!key.endsWith(suffix)) continue;
-    const prefix = key.slice(0, -suffix.length);
-    if (localOwner(prefix) !== userId) continue;
+  return keys
+    .filter(key => key.endsWith(suffix))
+    .map(key => key.slice(0, -suffix.length))
+    .filter(prefix => localOwner(prefix) === userId);
+}
+
+// Kod som ändrats här sedan den senast sparades i eller hämtades från
+// kontot. Den finns bara i den här webbläsaren tills nästa sparning går
+// igenom, t.ex. efter ett nätfel.
+export function hasUnsyncedDrafts(prefix) {
+  const keys = progressKeys(prefix);
+  const drafts = readJson(keys.drafts, {}, isStringMap);
+  const synced = readJson(keys.syncedDrafts, {}, isStringMap);
+  return Object.entries(drafts).some(([id, code]) => synced[id] !== code);
+}
+
+export const unsyncedCourses = userId =>
+  accountPrefixes(userId).filter(hasUnsyncedDrafts);
+
+// Vid utloggning tas allt bort som finns i kontot (det kommer tillbaka när
+// man loggar in), i alla kurser vars framsteg hör till kontot. Det som bara
+// finns här – Lekplatsen, Byggstudion, framsteg utan ägare och en kurs med
+// kod som inte hunnit sparas i kontot – lämnas kvar, eftersom det annars
+// vore borta för gott. Det kan tömmas på /konto.
+export function clearAccountProgress(userId) {
+  for (const prefix of accountPrefixes(userId)) {
+    if (hasUnsyncedDrafts(prefix)) continue;
     const course = progressKeys(prefix);
     for (const name of [
       'completed',

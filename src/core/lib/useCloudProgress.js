@@ -5,6 +5,7 @@ import {
   isStringMap,
   progressKeys,
   readJson,
+  unsyncedCourses,
   writeJson,
 } from './storage';
 import { supabase } from './supabase';
@@ -13,6 +14,23 @@ import { useAccount } from './useAccount';
 // Väntan innan nästa försök när kontot inte gick att nå: 2, 4, 8 … sekunder,
 // som mest en halv minut.
 export const retryDelay = failures => Math.min(30000, 2000 * 2 ** failures);
+
+// Sparningarna körs en i taget, i den ordning de startades. Annars kan en
+// långsam äldre sparning bli klar sist och skriva över en nyare i kontot.
+// task ger ett promise; kön fortsätter även om det misslyckas.
+export function createSaveQueue() {
+  let last = Promise.resolve();
+  return task => {
+    const run = last.then(task);
+    last = run.catch(() => {});
+    return run;
+  };
+}
+
+const UNSAVED_QUESTION =
+  'Din senaste kod kunde inte sparas i kontot – det går inte att nå servern just nu.\n\n' +
+  'Logga ut ändå? Koden finns kvar i den här webbläsaren och sparas i kontot nästa gång du loggar in här.\n\n' +
+  'Avbryt för att vara kvar inloggad, så försöker vi spara igen.';
 
 // Synkar kursens framsteg med kontot: en rad per kurs i course_progress.
 // status: 'loading' när kontot hämtas, 'saving' tills servern sagt att
@@ -43,6 +61,7 @@ export function useCloudProgress({
   // Sparandet som väntar på sin sekund, så att det kan skickas direkt när
   // sidan stängs eller man loggar ut.
   const pendingSave = useRef(null);
+  const [enqueue] = useState(createSaveQueue);
   const userId = account.user?.id ?? null;
 
   // Hämta kontots framsteg och slå ihop dem med webbläsarens.
@@ -108,9 +127,8 @@ export function useCloudProgress({
       return;
     }
     const sent = { completedIds, drafts, projectModes };
-    let promise = null;
-    const save = () => {
-      promise ??= supabase
+    const upsert = () =>
+      supabase
         .from('course_progress')
         .upsert({
           user_id: userId,
@@ -123,12 +141,23 @@ export function useCloudProgress({
         .then(({ error }) => {
           if (error) {
             setFailures(count => count + 1);
-            return;
+            return false;
           }
           writeJson(progressKeys(storagePrefix).syncedDrafts, drafts);
           setLastSaved(sent);
           setFailures(0);
+          return true;
+        })
+        .catch(() => {
+          setFailures(count => count + 1);
+          return false;
         });
+    // Samma sparning skickas bara en gång, fast både timern och
+    // utloggningen ber om den. again skickar en ny efter ett fel.
+    let promise = null;
+    const save = (again = false) => {
+      if (again) promise = null;
+      promise ??= enqueue(upsert);
       return promise;
     };
     pendingSave.current = save;
@@ -143,6 +172,7 @@ export function useCloudProgress({
     completedIds,
     drafts,
     projectModes,
+    enqueue,
   ]);
 
   // Försök igen en stund efter ett misslyckat försök.
@@ -169,12 +199,24 @@ export function useCloudProgress({
     };
   }, []);
 
+  // Sparar det som väntar innan utloggningen, som tömmer webbläsaren på
+  // kontots framsteg. Går det inte att spara får eleven välja: stanna kvar,
+  // eller logga ut och låta koden ligga kvar här (clearAccountProgress tar
+  // aldrig bort kod som inte sparats). false om eleven stannade kvar.
   async function signOut() {
-    await pendingSave.current?.();
+    const save = pendingSave.current;
+    if (save && !(await save())) await save(true);
+    if (userId && unsyncedCourses(userId).length > 0) {
+      if (!window.confirm(UNSAVED_QUESTION)) {
+        setAttempt(count => count + 1);
+        return false;
+      }
+    }
     pendingSave.current = null;
     await account.signOut();
     setLoadedUserId(null);
     setFailures(0);
+    return true;
   }
 
   const isSaved =

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   belongsTo,
   clearAccountProgress,
+  hasUnsyncedDrafts,
   isStringList,
   isStringMap,
   localOwner,
@@ -91,6 +92,27 @@ describe('clearAccountProgress', () => {
       'b-owner',
       'c-completed-ids',
       'kodskolan-bygg-projekt',
+    ]);
+  });
+
+  it('lämnar en kurs med kod som inte hunnit sparas i kontot', () => {
+    globalThis.localStorage = fakeStorage({
+      'a-owner': '"anna"',
+      'a-completed-ids': '["x"]',
+      'a-drafts': '{"x":"ny kod","y":"kod"}',
+      'a-synced-drafts': '{"x":"gammal kod","y":"kod"}',
+      'b-owner': '"anna"',
+      'b-drafts': '{"z":"kod"}',
+      'b-synced-drafts': '{"z":"kod"}',
+    });
+    expect(hasUnsyncedDrafts('a-')).toBe(true);
+    expect(hasUnsyncedDrafts('b-')).toBe(false);
+    clearAccountProgress('anna');
+    expect(Object.keys(localStorage).sort()).toEqual([
+      'a-completed-ids',
+      'a-drafts',
+      'a-owner',
+      'a-synced-drafts',
     ]);
   });
 });

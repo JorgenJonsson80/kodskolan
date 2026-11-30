@@ -106,7 +106,7 @@ Push till `main` kör testerna och publicerar via
     hovern från kursen), `Quiz.jsx`, `Collection.jsx`, `StuckPanel.jsx` …
   - `lib/` lagring (`storage.js`, localStorage i try/catch som tål
     skräpdata), inloggning (`useAccount.js`, samma i alla kurser och på
-    startsidan), synk (`useCloudProgress.js`, `progress.js` slår ihop: kod som inte ändrats här sedan senaste synken, `synced-drafts`, får inte skriva över kontots), utloggning (`useAccount.signOut` → `clearAccountProgress` i `storage.js`, samma på alla sidor; Lekplatsen och Byggstudion lämnas kvar), `aiPrompt.js`, `playground.js`
+    startsidan), synk (`useCloudProgress.js`, `progress.js` slår ihop: kod som inte ändrats här sedan senaste synken, `synced-drafts`, får inte skriva över kontots), utloggning (`useAccount.signOut` → `clearAccountProgress` i `storage.js`, samma på alla sidor; Lekplatsen, Byggstudion och kod som inte hunnit sparas i kontot lämnas kvar, och kursens utloggning frågar först om sparandet misslyckas). Sparningarna köas (`createSaveQueue`), så att en äldre aldrig skriver över en nyare, `aiPrompt.js`, `playground.js`
   (`src/app/LegalPage.jsx` och `legal.js`: /integritet och /villkor. Ändra
   dem när något nytt sparas eller en ny tjänst används.)
   - `lib/analytics.js` statistik och fel till PostHog (EU), bara i bygget

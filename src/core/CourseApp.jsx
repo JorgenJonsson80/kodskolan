@@ -197,9 +197,10 @@ function Academy({ course }) {
   }
 
   // Utloggningen tömmer webbläsaren på det som finns i kontot (se
-  // clearAccountProgress), och kursen visar sedan det som är kvar.
+  // clearAccountProgress), och kursen visar sedan det som är kvar. Med kod
+  // som inte gick att spara kan eleven välja att stanna inloggad.
   async function handleSignOut() {
-    await account.signOut();
+    if (!(await account.signOut())) return;
     setCompletedIds(readJson(KEYS.completed, [], isStringList));
     setDrafts(readJson(KEYS.drafts, {}, isStringMap));
     setProjectModes(readJson(KEYS.projectModes, {}, isModeMap));
