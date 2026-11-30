@@ -68,18 +68,44 @@ export const accessDateText = date =>
     year: 'numeric',
   });
 
+// Så många dagar innan slutet säger kontorutan hur många som är kvar.
+export const SOON_DAYS = 7;
+
+// Hela kalenderdagar från i dag till sista dagen. round och inte floor, så
+// att ett dygn med sommartid (23 eller 25 timmar) räknas som en dag.
+const daysUntil = (until, now) => {
+  const day = date =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((day(until) - day(now)) / 86_400_000);
+};
+
+// "5 dagar kvar" när tillgången snart tar slut, annars null. Så hinner en
+// pilotgrupp se att de 30 dagarna går ut.
+export function timeLeftText(until, now = new Date()) {
+  if (!until) return null;
+  const days = daysUntil(until, now);
+  if (days < 0 || days > SOON_DAYS) return null;
+  if (days === 0) return 'sista dagen i dag';
+  return `${days} ${days === 1 ? 'dag' : 'dagar'} kvar`;
+}
+
 // En rad om den fulla tillgången till kontorutan, eller null utan någon.
-// Tillgång till alla kurser går före en enskild kurs.
-export function accessLine(access) {
+// Tillgång till alla kurser går före en enskild kurs. left är
+// timeLeftText för den tillgång som tar slut först.
+export function accessLine(access, now = new Date()) {
   if (!access?.length) return null;
   const summary = accessSummary(access);
   const all = summary.find(item => item.courseId === '*');
   if (!all) {
     const count = summary.length;
+    const first = summary
+      .filter(item => item.until)
+      .sort((a, b) => a.until - b.until)[0];
     return {
       icon: SOURCE_ICON[summary[0].source] ?? '✓',
       text: `Full tillgång i ${count} ${count === 1 ? 'kurs' : 'kurser'}`,
       code: null,
+      left: first ? timeLeftText(first.until, now) : null,
     };
   }
   return {
@@ -88,5 +114,6 @@ export function accessLine(access) {
       ? `Full tillgång till och med ${accessDateText(all.until)}`
       : 'Full tillgång, för alltid',
     code: all.source === 'code' ? all.code : null,
+    left: timeLeftText(all.until, now),
   };
 }

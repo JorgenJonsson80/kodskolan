@@ -40,6 +40,8 @@ Streamlit-appen runt editorn. `meta.js` är det startsidan visar.
 - `runner/friendlyErrors.js` – Pythons fel förklarade på svenska.
   Pyodide saknar Pythons egna "Did you mean …?", så harness.py räknar fram
   förslaget med difflib.
+  Text utan citattecken (`print(Hej, världen!)`) känns igen på raden i
+  meddelandet (`unquotedText`), eftersom Python bara säger invalid syntax.
 - `data/` – innehållet är data, inte kod:
   - `tracks.js` banorna i ordning med `teaches`, `reward`, `docs` och
     `canBuild` ("Nu kan du t.ex. bygga …" i firandet när banan är klar)

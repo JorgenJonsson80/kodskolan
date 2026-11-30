@@ -12,6 +12,7 @@ import {
   SOURCE_ICON,
   PRICE_TEXT,
   PENDING_CODE_KEY,
+  timeLeftText,
 } from '../core/lib/access';
 import { readJson, writeJson } from '../core/lib/storage';
 import { COURSES } from './courses';
@@ -201,9 +202,21 @@ function AccessSection({ account }) {
                   ) : (
                     SOURCE_TEXT[source]
                   )}
+                  {timeLeftText(until) && (
+                    <strong className="access-left">
+                      {' '}
+                      · {timeLeftText(until)}
+                    </strong>
+                  )}
                 </li>
               ))}
             </ul>
+          )}
+          {summary.some(item => item.until) && (
+            <p className="muted">
+              När tiden är slut finns dina framsteg, din kod och dina diplom
+              kvar, och gratisbanorna i varje kurs är öppna som vanligt.
+            </p>
           )}
           {justBought && (
             <p role="status">
@@ -260,7 +273,11 @@ function AccessSection({ account }) {
               value={code}
               onChange={event => setCode(event.target.value)}
             />
-            <button type="submit" disabled={state === 'saving'}>
+            <button
+              className={code.trim() ? 'primary-button' : undefined}
+              type="submit"
+              disabled={state === 'saving'}
+            >
               {state === 'saving' ? 'Löser in…' : 'Lös in koden'}
             </button>
             {error && <p className="feedback-error">{error}</p>}
@@ -359,6 +376,52 @@ export default function AccountPage() {
   }
 
   const hasLocal = !localCleared && Object.keys(localData()).length > 0;
+  // Kommer man med en kod (/konto?kod=PINK-2026, eller en som väntar sedan
+  // förra besöket) handlar sidan om den: kontot och koden först, och
+  // texten om vad som sparas efter.
+  const [arrivedWithCode] = useState(initialCode);
+  const codeFirst = account.isAvailable && Boolean(arrivedWithCode);
+  const accessSection = account.isAvailable && account.isReady && (
+    <AccessSection account={account} />
+  );
+  const privacy = (
+    <section className="home-intro">
+      <h2>Det här sparar Kodskolan om dig</h2>
+      <ul>
+        <li>
+          <strong>I den här webbläsaren:</strong> vilka övningar du klarat, din
+          kod i varje övning, på Lekplatsen och dina appar i Byggstudion.
+          Lekplatsen och Byggstudion sparas bara här, så de finns kvar när du
+          loggar ut.
+        </li>
+        <li>
+          <strong>I ditt konto</strong> (om du loggar in): din mejladress, samma
+          framsteg och kod, dina diplom med namnet du valt, vilken tillgång du
+          har (och koden du löste in den med), felrapporter du skickat, hur
+          många övningar du klarat per dag (för din streak), din profil om du
+          skapat en och klasser du gått med i eller skapat.
+        </li>
+      </ul>
+      <p className="muted">
+        Ingen reklam och inga cookies. Kontot används bara för att dina framsteg
+        ska följa med dig.
+      </p>
+      <h3>Statistik</h3>
+      <p className="muted">
+        För att se var kurserna är för svåra och hitta fel räknar vi besök,
+        klarade övningar och banor, använda facit, vilken mall som används i
+        Byggstudion och fel som uppstår i sidan. Det skickas till PostHog i EU
+        utan cookies och utan något som sparas i din webbläsare, så vi kan inte
+        känna igen dig från dag till dag. Din kod och din mejladress skickas
+        aldrig. Har du slagit på Do Not Track i webbläsaren skickas ingenting.
+      </p>
+      <p>
+        <a href={`${import.meta.env.BASE_URL}integritet`}>
+          Läs hela integritetspolicyn
+        </a>
+      </p>
+    </section>
+  );
 
   return (
     <>
@@ -382,59 +445,46 @@ export default function AccountPage() {
           </section>
         ) : (
           <>
-            <section className="home-intro">
-              <h2>Det här sparar Kodskolan om dig</h2>
-              <ul>
-                <li>
-                  <strong>I den här webbläsaren:</strong> vilka övningar du
-                  klarat, din kod i varje övning, på Lekplatsen och dina appar i
-                  Byggstudion. Lekplatsen och Byggstudion sparas bara här, så de
-                  finns kvar när du loggar ut.
-                </li>
-                <li>
-                  <strong>I ditt konto</strong> (om du loggar in): din
-                  mejladress, samma framsteg och kod, dina diplom med namnet du
-                  valt, vilken tillgång du har (och koden du löste in den med),
-                  felrapporter du skickat, hur många övningar du klarat per dag
-                  (för din streak), din profil om du skapat en och klasser du
-                  gått med i eller skapat.
-                </li>
-              </ul>
-              <p className="muted">
-                Ingen reklam och inga cookies. Kontot används bara för att dina
-                framsteg ska följa med dig.
-              </p>
-              <h3>Statistik</h3>
-              <p className="muted">
-                För att se var kurserna är för svåra och hitta fel räknar vi
-                besök, klarade övningar och banor, använda facit, vilken mall
-                som används i Byggstudion och fel som uppstår i sidan. Det
-                skickas till PostHog i EU utan cookies och utan något som sparas
-                i din webbläsare, så vi kan inte känna igen dig från dag till
-                dag. Din kod och din mejladress skickas aldrig. Har du slagit på
-                Do Not Track i webbläsaren skickas ingenting.
-              </p>
-              <p>
-                <a href={`${import.meta.env.BASE_URL}integritet`}>
-                  Läs hela integritetspolicyn
-                </a>
-              </p>
-            </section>
+            {codeFirst && !account.user && (
+              <section className="home-intro">
+                <h2>🎟️ Välkommen! Du har en kod</h2>
+                <p>
+                  Med koden <strong>{arrivedWithCode}</strong> får du full
+                  tillgång. Så här löser du in den:
+                </p>
+                <ol>
+                  <li>
+                    Skapa ett gratis konto här under
+                    {account.hasGoogle ? ', med Google eller din mejl.' : '.'}
+                  </li>
+                  <li>
+                    {account.hasGoogle ? 'Med mejl: klicka' : 'Klicka'} på
+                    länken vi skickar, så bekräftas kontot och du kommer
+                    tillbaka hit.
+                  </li>
+                  <li>
+                    Tryck på <strong>Lös in koden</strong>.
+                  </li>
+                </ol>
+              </section>
+            )}
+            {!codeFirst && privacy}
 
             {account.isReady && (
               <div className="home-account">
                 <AccountPanel
                   account={{ ...account, status: 'synced' }}
                   onSignOut={account.signOut}
+                  compact={codeFirst && !account.user}
+                  initialMode={codeFirst ? 'signup' : 'login'}
                 />
               </div>
             )}
 
+            {codeFirst && account.user && accessSection}
             {account.user && <PasswordForm account={account} />}
-
-            {account.isAvailable && account.isReady && (
-              <AccessSection account={account} />
-            )}
+            {codeFirst && privacy}
+            {!codeFirst && accessSection}
 
             {account.user && <ProfileSection account={account} />}
             {account.user && <MyClasses account={account} />}

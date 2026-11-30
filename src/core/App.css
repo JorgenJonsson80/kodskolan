@@ -661,6 +661,11 @@
   margin: 4px 0;
 }
 
+/* "5 dagar kvar" när tillgången snart tar slut. */
+.access-left {
+  color: var(--xp);
+}
+
 /* Handtaget under editorn (CodeEditor.jsx). touch-action: none så att
    man kan dra med fingret utan att sidan scrollar. */
 .editor-resize {
@@ -2360,7 +2365,8 @@
   margin-top: 12px;
 }
 
-.account-page .home-intro ul {
+.account-page .home-intro ul,
+.account-page .home-intro ol {
   padding-left: 20px;
   line-height: 1.6;
 }

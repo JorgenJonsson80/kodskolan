@@ -131,3 +131,46 @@ describe('explainError', () => {
     ).toMatch(/Modulen `random` har inget som heter `randInt`/);
   });
 });
+
+describe('text utan citattecken', () => {
+  // Som Python skriver felet, med raden och pilen under.
+  const syntax = (line, extra = '') =>
+    explain(
+      `File "<elev>", line 1\n    ${line}\n          ^^^\nSyntaxError: invalid syntax${extra}`,
+    );
+
+  it('visar raden med citattecken', () => {
+    expect(syntax('print(Hej, världen!)')).toMatch(
+      /utan citattecken.*`print\("Hej, världen!"\)`/,
+    );
+    expect(
+      syntax('print(Hej världen)', '. Perhaps you forgot a comma?'),
+    ).toMatch(/`print\("Hej världen"\)`/);
+    expect(
+      syntax('print(Hej världen)', '. Perhaps you forgot a comma?'),
+    ).not.toMatch(/kommatecken/);
+    expect(syntax('namn = input(Vad heter du?)')).toMatch(
+      /`input\("Vad heter du\?"\)`/,
+    );
+    expect(syntax('namn = Ada Lovelace')).toMatch(/`namn = "Ada Lovelace"`/);
+  });
+
+  it('utan förslag när en del kan vara en variabel', () => {
+    const text = syntax('print(namn + Hej då)');
+    expect(text).toMatch(/utan citattecken/);
+    expect(text).not.toMatch(/`print/);
+  });
+
+  it('inte när felet är något annat', () => {
+    expect(syntax('print("Hej" + namn + !)')).toMatch(/Python förstår inte/);
+    expect(syntax('print(x +)')).toMatch(/Python förstår inte/);
+    expect(syntax('if x = 5:')).toMatch(/Python förstår inte/);
+  });
+
+  it('med Pythons riktiga felmeddelande', async () => {
+    const { nodeRunStudent } = await import('../test/nodePython');
+    const run = await nodeRunStudent();
+    const { syntaxError } = run({ code: 'print(Hej, världen!)\n' });
+    expect(explainError(syntaxError)).toMatch(/`print\("Hej, världen!"\)`/);
+  }, 60000);
+});

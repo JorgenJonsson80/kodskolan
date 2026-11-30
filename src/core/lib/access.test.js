@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { accessLine, accessSummary, hasAccess, isPaidTrack } from './access';
+import {
+  accessLine,
+  accessSummary,
+  hasAccess,
+  isPaidTrack,
+  timeLeftText,
+} from './access';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const LATER = '2026-12-10T12:00:00Z';
@@ -75,26 +81,73 @@ describe('accessLine', () => {
     expect(accessLine([])).toBeNull();
     expect(accessLine(null)).toBeNull();
     expect(
-      accessLine([
-        { course_id: 'sql', valid_until: null, source: 'stripe', code: null },
-        { course_id: '*', valid_until: LATER, source: 'code', code: 'PINK' },
-      ]),
+      accessLine(
+        [
+          { course_id: 'sql', valid_until: null, source: 'stripe', code: null },
+          { course_id: '*', valid_until: LATER, source: 'code', code: 'PINK' },
+        ],
+        NOW,
+      ),
     ).toEqual({
       icon: '🎟️',
       text: 'Full tillgång till och med 10 december 2026',
       code: 'PINK',
+      left: null,
     });
     expect(
-      accessLine([{ course_id: '*', valid_until: null, source: 'admin' }]),
-    ).toEqual({ icon: '🔑', text: 'Full tillgång, för alltid', code: null });
+      accessLine([{ course_id: '*', valid_until: null, source: 'admin' }], NOW),
+    ).toEqual({
+      icon: '🔑',
+      text: 'Full tillgång, för alltid',
+      code: null,
+      left: null,
+    });
   });
 
   it('räknar kurserna när ingen gäller alla', () => {
     expect(
-      accessLine([
-        { course_id: 'sql', valid_until: null, source: 'stripe' },
-        { course_id: 'python', valid_until: null },
-      ]),
-    ).toEqual({ icon: '💳', text: 'Full tillgång i 2 kurser', code: null });
+      accessLine(
+        [
+          { course_id: 'sql', valid_until: null, source: 'stripe' },
+          { course_id: 'python', valid_until: null },
+        ],
+        NOW,
+      ),
+    ).toEqual({
+      icon: '💳',
+      text: 'Full tillgång i 2 kurser',
+      code: null,
+      left: null,
+    });
+  });
+
+  it('säger hur många dagar som är kvar sista veckan', () => {
+    const soon = '2026-11-15T12:00:00Z';
+    expect(
+      accessLine([{ course_id: '*', valid_until: soon, source: 'code' }], NOW)
+        .left,
+    ).toBe('5 dagar kvar');
+    expect(
+      accessLine(
+        [
+          { course_id: 'sql', valid_until: LATER, source: 'code' },
+          { course_id: 'python', valid_until: soon, source: 'code' },
+        ],
+        NOW,
+      ).left,
+    ).toBe('5 dagar kvar');
+  });
+});
+
+describe('timeLeftText', () => {
+  // Lokal tid, som i webbläsaren.
+  const at = (day, hour = 12) => new Date(2026, 11, day, hour);
+
+  it('räknar kalenderdagar, inte timmar', () => {
+    expect(timeLeftText(at(29, 9), at(22, 15))).toBe('7 dagar kvar');
+    expect(timeLeftText(at(30), at(22))).toBeNull();
+    expect(timeLeftText(at(23, 1), at(22, 23))).toBe('1 dag kvar');
+    expect(timeLeftText(at(22, 23), at(22, 8))).toBe('sista dagen i dag');
+    expect(timeLeftText(null, at(22))).toBeNull();
   });
 });

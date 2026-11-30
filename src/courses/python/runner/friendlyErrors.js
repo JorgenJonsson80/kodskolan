@@ -225,12 +225,38 @@ const RULES = [
   },
 ];
 
+// Text utan citattecken, det vanligaste felet i början:
+// print(Hej, världen!), input(Vad heter du?) eller namn = Ada Lovelace.
+// Python säger bara "invalid syntax", ibland med "Perhaps you forgot a
+// comma?", och inget om citattecknen. Raden står i meddelandet efter
+// File "<elev>", line 1.
+function unquotedText(message) {
+  if (!/SyntaxError: invalid syntax/.test(message)) return null;
+  const line = message.match(/File "[^"]*", line \d+\n\s*(.+)\n/)?.[1];
+  if (!line || /["']/.test(line)) return null;
+  const call = line.match(/\b(print|input)\((.+)\)\s*$/);
+  const assigned = line.match(/^(\w+)\s*=\s*([^=()]+?)\s*$/);
+  const text = call?.[2].trim() ?? assigned?.[2];
+  // Flera ord efter varandra, eller ! och ? som inte betyder något i Python.
+  if (!text || !/[\p{L}\d]\s+\p{L}|\?|!(?!=)/u.test(text)) return null;
+  const quoted = `"${text}"`;
+  // Med + eller kommatecken kan en del vara en variabel, så då visas inget
+  // färdigt förslag.
+  if (/[+,]/.test(text) && !/^[\p{L}\s,!?.]+$/u.test(text)) {
+    return 'Det ser ut som text utan citattecken. Text ska stå inom citattecken: "så här".';
+  }
+  const fixed = call ? `${call[1]}(${quoted})` : `${assigned[1]} = ${quoted}`;
+  return `Det ser ut som text utan citattecken. Text ska stå inom citattecken, annars tror Python att orden är namn på variabler: \`${fixed}\``;
+}
+
 // error: { type, message, line } från harness.py
 export function explainError(error) {
-  const rule = RULES.map(({ pattern, text }) => {
-    const match = error.message.match(pattern);
-    return match && text(match);
-  }).find(Boolean);
+  const rule =
+    unquotedText(error.message) ??
+    RULES.map(({ pattern, text }) => {
+      const match = error.message.match(pattern);
+      return match && text(match);
+    }).find(Boolean);
   const suggestion = error.message.match(/Did you mean:? '?([^'?]+)'?\?/);
   const parts = [rule ?? 'Något gick fel när koden kördes.'];
   if (suggestion) parts.push(`Menade du \`${suggestion[1]}\`?`);

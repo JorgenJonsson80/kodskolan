@@ -22,6 +22,9 @@ const MODES = {
         för att bekräfta kontot.
       </>
     ),
+    // Supabase skickar inget nytt mejl till en adress som redan har ett
+    // konto, och säger inget om det.
+    hint: 'Inget mejl efter några minuter? Titta i skräpposten. Har du redan ett konto med den adressen kommer inget nytt mejl – logga in i stället, eller välj Glömt lösenordet?',
   },
   link: {
     submit: 'Skicka inloggningslänk',
@@ -45,8 +48,8 @@ const MODES = {
   },
 };
 
-function SignInForm({ account, compact }) {
-  const [mode, setMode] = useState('login');
+function SignInForm({ account, compact, initialMode }) {
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState(null);
@@ -86,6 +89,7 @@ function SignInForm({ account, compact }) {
     return (
       <>
         <p>{MODES[mode].sent(sentTo)}</p>
+        {MODES[mode].hint && <p className="muted">{MODES[mode].hint}</p>}
         <button
           type="button"
           className="link-button"
@@ -189,11 +193,13 @@ function SignInForm({ account, compact }) {
 // compact: bara formuläret, när rutan runt redan förklarar varför.
 // access: raderna från my_access (useAccess), så att den som löst in en kod
 // eller köpt ser sin tillgång direkt. Utan den visas ingen rad om den.
+// initialMode: 'signup' när den som kommer med en kod nog saknar konto.
 export default function AccountPanel({
   account,
   onSignOut,
   compact = false,
   access = null,
+  initialMode = 'login',
 }) {
   if (!account.isAvailable) return null;
 
@@ -209,6 +215,9 @@ export default function AccountPanel({
               <>
                 , med koden <strong>{line.code}</strong>
               </>
+            )}
+            {line.left && (
+              <strong className="access-left"> · {line.left}</strong>
             )}
           </p>
         )}
@@ -239,7 +248,11 @@ export default function AccountPanel({
   return (
     <section className="card account-panel" aria-label="Logga in">
       {!compact && <h2>☁️ Spara dina framsteg</h2>}
-      <SignInForm account={account} compact={compact} />
+      <SignInForm
+        account={account}
+        compact={compact}
+        initialMode={initialMode}
+      />
     </section>
   );
 }
