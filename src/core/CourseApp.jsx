@@ -78,6 +78,10 @@ export default function CourseApp({ course: base }) {
   );
 }
 
+// Sidomenyn dold, så att övningen och editorn får hela bredden. Samma i
+// alla kurser, och bara på breda skärmar (på mobilen ligger menyn under).
+const MENU_HIDDEN_KEY = 'kodskolan-menu-hidden';
+
 function Academy({ course }) {
   const {
     tracks: TRACKS,
@@ -120,6 +124,13 @@ function Academy({ course }) {
   const [showHelp, setShowHelp] = useState(
     () => !readJson(KEYS.helpSeen, false, value => value === true),
   );
+  const [isMenuHidden, setIsMenuHidden] = useState(() =>
+    readJson(MENU_HIDDEN_KEY, false, value => value === true),
+  );
+  function toggleMenu() {
+    setIsMenuHidden(!isMenuHidden);
+    writeJson(MENU_HIDDEN_KEY, !isMenuHidden);
+  }
   const [celebration, setCelebration] = useState(null);
   const [status, setStatus] = useState('idle');
   // Lekplatsen visas i stället för övningen. Idén man bygger finns kvar
@@ -541,6 +552,24 @@ function Academy({ course }) {
           >
             ❓<span className="header-label"> Hjälp</span>
           </button>
+          <button
+            type="button"
+            className="menu-toggle"
+            onClick={toggleMenu}
+            aria-controls="course-menu"
+            aria-expanded={!isMenuHidden}
+            aria-label={isMenuHidden ? 'Visa menyn' : 'Dölj menyn'}
+            title={
+              isMenuHidden
+                ? 'Visa menyn med banorna igen'
+                : 'Dölj menyn, så att övningen och editorn blir bredare'
+            }
+          >
+            {isMenuHidden ? '➡️' : '⬅️'}
+            <span className="menu-toggle-label">
+              {isMenuHidden ? ' Visa menyn' : ' Dölj menyn'}
+            </span>
+          </button>
         </nav>
         <p className="header-stats">
           <Avatar stage={growth.stage} size={28} />
@@ -557,8 +586,8 @@ function Academy({ course }) {
         </p>
       </header>
       <main>
-        <div className="academy-layout">
-          <aside aria-label="Banor och progression">
+        <div className={`academy-layout${isMenuHidden ? ' menu-hidden' : ''}`}>
+          <aside id="course-menu" aria-label="Banor och progression">
             {showAccountPanel && (
               <AccountPanel
                 account={account}
