@@ -38,6 +38,7 @@ export function useWorkbench({ code, lesson, idea, busy }) {
 
   return {
     runOptions: lesson ? {} : { inputs: playgroundInputs },
+    canStep: true,
     editor: { activeLine: stepper.activeLine, stepNote: stepper.note },
     beforeEditor: runs.length > 0 && (
       <p className="muted input-note">

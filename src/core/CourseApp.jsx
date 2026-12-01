@@ -14,6 +14,7 @@ import PaywallCard from './components/PaywallCard';
 import LevelUp from './components/LevelUp';
 import Playground from './components/Playground';
 import Quiz from './components/Quiz';
+import TipToast from './components/TipToast';
 import TrackList from './components/TrackList';
 import { CourseContext } from './course';
 import { copyToPlayground, PLAYGROUND_COPY } from './lib/playground';
@@ -24,6 +25,7 @@ import { useAccount } from './lib/useAccount';
 import { useAccess } from './lib/useAccess';
 import { recordExercise } from './lib/activity';
 import { useActivity } from './lib/useActivity';
+import { useTips } from './lib/useTips';
 import {
   answerQuestion,
   dueQuestions,
@@ -121,8 +123,13 @@ function Academy({ course }) {
   const [projectModes, setProjectModes] = useState(() =>
     readJson(KEYS.projectModes, {}, isModeMap),
   );
-  const [showHelp, setShowHelp] = useState(
+  // Lathunden (Hjälp-rutan): null när den är stängd, annars fliken som
+  // visas. Första besöket öppnas den av sig själv och hälsar välkommen.
+  const [isFirstVisit, setIsFirstVisit] = useState(
     () => !readJson(KEYS.helpSeen, false, value => value === true),
+  );
+  const [helpTab, setHelpTab] = useState(() =>
+    isFirstVisit ? 'kom-igang' : null,
   );
   const [isMenuHidden, setIsMenuHidden] = useState(() =>
     readJson(MENU_HIDDEN_KEY, false, value => value === true),
@@ -272,6 +279,31 @@ function Academy({ course }) {
     item => trackStatusById[item.id].isComplete,
   ).map(item => item.id);
   const dueReview = QUIZ ? dueQuestions(QUIZ, completedTrackIds, review) : [];
+
+  // Tipsen ("Visste du det här?") kommer i pauser: när en övning öppnas,
+  // när en ruta stängs och efter Kolla lösning (från LessonPanel). Aldrig
+  // ovanpå en ruta, på Lekplatsen eller på en låst bana.
+  const tips = useTips();
+  const { notice: noticeTip } = tips;
+  const tipsPaused =
+    Boolean(helpTab || activeQuiz || reviewing || celebration || showDiploma) ||
+    showPlayground ||
+    isTrackPaid(lesson.track);
+  const dueCount = dueReview.length;
+  const tracksDone = completedTrackIds.length;
+  useEffect(() => {
+    if (tipsPaused) return;
+    noticeTip(
+      {
+        type: 'pause',
+        dueReview: dueCount,
+        completedTracks: tracksDone,
+        completedLessons: lessonsDone,
+        canHover: window.matchMedia?.('(hover: hover)').matches ?? true,
+      },
+      lesson.id,
+    );
+  }, [noticeTip, tipsPaused, lesson.id, dueCount, tracksDone, lessonsDone]);
 
   // null tills man valt. Har man redan klarat ett steg utan att välja
   // bygger man med ledtrådar.
@@ -553,7 +585,7 @@ function Academy({ course }) {
           </button>
           <button
             type="button"
-            onClick={() => setShowHelp(true)}
+            onClick={() => setHelpTab('kom-igang')}
             aria-label="Hjälp"
           >
             ❓<span className="header-label"> Hjälp</span>
@@ -751,6 +783,7 @@ function Academy({ course }) {
                 onTestOut={() => setActiveQuiz({ trackId: lesson.track })}
                 bossLeft={project ? null : bossLeftIn(lesson.track)}
                 onGoToBoss={boss => selectLesson(boss.id)}
+                onTip={event => noticeTip(event, lesson.id)}
               />
               {showSaveNudge && (
                 <section
@@ -777,12 +810,36 @@ function Academy({ course }) {
         </div>
       </main>
       <SiteFooter course={course} lesson={lesson} />
-      {showHelp && (
+      {helpTab && (
         <HelpDialog
+          tab={helpTab}
+          firstVisit={isFirstVisit}
           onClose={() => {
-            setShowHelp(false);
+            setHelpTab(null);
+            setIsFirstVisit(false);
             writeJson(KEYS.helpSeen, true);
           }}
+        />
+      )}
+      {tips.tip && tips.tip.lessonId === lesson.id && !tipsPaused && (
+        <TipToast
+          id={tips.tip.id}
+          actions={{
+            repetera: {
+              label: '🔁 Repetera nu',
+              run: () => setReviewing(dueReview.slice(0, SESSION_SIZE)),
+            },
+            lekplatsen: {
+              label: '🧪 Öppna Lekplatsen',
+              run: () => openPlayground(),
+            },
+          }}
+          onShowMore={tab => {
+            tips.close();
+            setHelpTab(tab);
+          }}
+          onClose={tips.close}
+          onTurnOff={tips.turnOff}
         />
       )}
       {activeQuiz && (

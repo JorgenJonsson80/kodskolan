@@ -1,3 +1,5 @@
+import { EditorState } from '@codemirror/state';
+
 // Editorn för terminalkommandon: ingen färgning behövs, men hovern
 // förklarar varje kommando.
 const COMMANDS = {
@@ -84,7 +86,11 @@ const COMMANDS = {
   clone: ['git clone', 'Hämtar ett helt repo från en server till en ny mapp.'],
 };
 
-export const gitExtensions = () => [];
+// Ingen färgning, men # är en kommentar, så att Cmd/Ctrl+/ fungerar som
+// i de andra kurserna.
+export const gitExtensions = () => [
+  EditorState.languageData.of(() => [{ commentTokens: { line: '#' } }]),
+];
 
 export function gitHover(state, pos) {
   const line = state.doc.lineAt(pos);

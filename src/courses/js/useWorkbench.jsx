@@ -28,6 +28,7 @@ export function useWorkbench({ code, lesson, busy }) {
   const canStep = lesson ? canStepIn(lesson.track) : !preview;
 
   return {
+    canStep,
     runOptions: lesson
       ? {
           sourceChecks: lesson.sourceChecks,

@@ -10,6 +10,8 @@ const PREFIXES = [
   'kodskolan-aktivitet',
   // Apparna i Byggstudion.
   'kodskolan-bygg',
+  // Vilka tips ("Visste du det här?") eleven sett.
+  'kodskolan-tips',
 ];
 
 function localKeys() {

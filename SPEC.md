@@ -134,6 +134,8 @@ editor, beforeEditor, afterEditor, actions, panels }`: `runOptions`
 skickas med till `run` (t.ex. svaren till input() på Lekplatsen),
 `editor` går till CodeEditor (markerad rad och lapp), `actions` är
 knappar bredvid Kolla lösning och `panels` visas under knapparna.
+`canStep` är sant när övningen har 👣 Kör rad för rad, så att tipsen
+kan föreslå den.
 `editor` kan också ha `fileName`, som visas i editorns rubrik, och
 `context`, som skickas till `editor.extensions(context)`. Ändras
 `context` byts språket ut i editorn (SQL: övningens tabeller, till

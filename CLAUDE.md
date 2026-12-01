@@ -32,6 +32,13 @@ Diplom och spår: `src/app/paths.js` (spåren), `PathsPage.jsx` (`/spar`),
 Varje kurs har `summary.js` med bara banorna och övningarna, så att
 spåren kan räkna utan att ladda kurserna.
 
+Lathunden är Hjälp-rutan (`core/components/HelpDialog.jsx`), med fyra
+flikar: Kom igång, Träna smart, Verktyg och Kortkommandon. Tipsen som
+dyker upp ("Visste du det här?") styrs av vad eleven gör
+(`core/lib/tips.js`, `useTips.js`, `TipToast.jsx`, nyckeln
+`kodskolan-tips`): ett tips en gång, högst ett per besök, bara i en paus.
+Ny funktion: lägg den i lathunden, och ett tips om den behövs.
+
 Engagemang: streak och dagens mål (`core/lib/activity.js`,
 `useActivity.js`, `DailyGoal.jsx`, tabellen `daily_activity`), repetition
 av quizfrågor från klara banor (`core/lib/review.js`, `ReviewDialog.jsx`,

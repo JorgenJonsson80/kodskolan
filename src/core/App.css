@@ -1222,6 +1222,133 @@
   margin-top: 12px;
 }
 
+/* Lathundens flikar */
+.help-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 16px;
+}
+
+.help-tabs button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+}
+
+.help-tabs button[aria-selected='true'],
+.help-tabs button[aria-selected='true']:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.help-panel > p:first-child {
+  margin-top: 0;
+}
+
+.help-shortcuts {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.help-shortcuts td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.help-shortcuts td:last-child {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 20px 0 0;
+  font-weight: 600;
+}
+
+/* Tipsen som dyker upp: ett litet kort i hörnet, ovanpå sidan men under
+   rutorna (dialog ligger alltid överst). */
+.tip-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: min(360px, calc(100% - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  animation: tip-in 0.25s ease-out;
+}
+
+.tip-toast p {
+  margin: 0 0 10px;
+}
+
+.tip-toast .tip-title {
+  padding-right: 32px;
+  font-weight: 800;
+}
+
+.tip-toast kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+.tip-toast .tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.tip-toast .tip-actions button {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.tip-toast .tip-off {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.tip-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip-toast {
+    animation: none;
+  }
+}
+
 .help-more summary {
   cursor: pointer;
   color: var(--accent);

@@ -56,6 +56,7 @@ export default function LessonPanel({
   onTestOut,
   bossLeft,
   onGoToBoss,
+  onTip,
 }) {
   const course = useCourse();
   const { runtime, texts } = course;
@@ -70,7 +71,8 @@ export default function LessonPanel({
   const [undoCode, setUndoCode] = useState(null);
   const workbench = course.useWorkbench({ code, lesson, busy: running });
 
-  async function check() {
+  // by är 'button' eller 'key' (Cmd/Ctrl+Enter), för tipsen.
+  async function check(by) {
     if (running) return;
     setRunning(true);
     const raw = await runtime
@@ -88,6 +90,7 @@ export default function LessonPanel({
       return;
     }
     const result = runtime.evaluate(lesson, code, raw);
+    let attempts = failedAttempts;
     if (result.isCorrect) {
       setFeedback({ ...result, xpGained: isCompleted ? 0 : lesson.xp });
       onSolved(lesson, failedAttempts);
@@ -99,9 +102,20 @@ export default function LessonPanel({
       });
       if (code !== lesson.starterCode && code !== lastCounted.current) {
         lastCounted.current = code;
-        setFailedAttempts(count => count + 1);
+        attempts += 1;
+        setFailedAttempts(attempts);
       }
     }
+    onTip?.({
+      type: 'check',
+      by,
+      code,
+      isCorrect: result.isCorrect,
+      failedAttempts: attempts,
+      canStep: Boolean(workbench.canStep),
+      canFormat: Boolean(course.editor.format),
+      hasDiff: Boolean(result.results?.some(test => test.diff)),
+    });
   }
 
   // Facit är gratis för en övning man redan klarat eller betalat för.
@@ -117,6 +131,7 @@ export default function LessonPanel({
     if (project && projectMode !== 'hints') onChooseProjectMode('hints');
     if (!facitFree) onUseFacit();
     setShowSolution(true);
+    onTip?.({ type: 'facit' });
   }
 
   function handleCodeChange(newCode) {
@@ -257,7 +272,7 @@ export default function LessonPanel({
       <CodeEditor
         code={code}
         onCodeChange={handleCodeChange}
-        onRun={check}
+        onRun={() => check('key')}
         {...workbench.editor}
       />
       {workbench.afterEditor}
@@ -265,7 +280,7 @@ export default function LessonPanel({
         <button
           className="primary-button"
           type="button"
-          onClick={check}
+          onClick={() => check('button')}
           disabled={running}
         >
           {running

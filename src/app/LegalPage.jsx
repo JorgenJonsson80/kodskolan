@@ -17,10 +17,10 @@ function Privacy() {
 
       <h2>Utan konto</h2>
       <p>
-        Det du klarat och koden du skrivit sparas bara i din webbläsare
-        (localStorage). Det skickas ingenstans, och du kan tömma det under{' '}
-        <a href={`${BASE}konto`}>Mitt konto och data</a>. Kodskolan använder
-        inga cookies.
+        Det du klarat, koden du skrivit och vilka tips du redan sett sparas bara
+        i din webbläsare (localStorage). Det skickas ingenstans, och du kan
+        tömma det under <a href={`${BASE}konto`}>Mitt konto och data</a>.
+        Kodskolan använder inga cookies.
       </p>
 
       <h2>Med konto</h2>
