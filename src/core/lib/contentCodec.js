@@ -76,7 +76,9 @@ export function withoutFiles(item) {
 }
 
 // Det som finns kvar i ett skal, så att banorna, framstegen och diplomen
-// fungerar utan innehållet.
+// fungerar utan innehållet. files måste med: withoutFiles tar bort dem ur
+// det krypterade, så utan dem här saknar övningen sina filer (config.js,
+// datafilerna) när den låses upp.
 export const LESSON_STUB = [
   'id',
   'track',
@@ -84,6 +86,7 @@ export const LESSON_STUB = [
   'xp',
   'isBoss',
   'addedLater',
+  'files',
 ];
 export const STEP_STUB = [
   'id',
@@ -92,6 +95,7 @@ export const STEP_STUB = [
   'xp',
   'project',
   'stepNumber',
+  'files',
 ];
 export const PROJECT_STUB = [
   'id',
