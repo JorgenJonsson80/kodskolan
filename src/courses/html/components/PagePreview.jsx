@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usesTailwind } from '../runner/tailwindScript';
+import { withBase } from '../runner/withBase';
 
 const DELAY_MS = 300;
 
@@ -55,6 +56,8 @@ const MOBILE_WIDTH = 375;
 export default function PagePreview({ code }) {
   const [shown, setShown] = useState(code);
   const [mobile, setMobile] = useState(false);
+  // Sajtens rot, där övningarnas bilder ligger (public/bilder).
+  const siteRoot = new URL(import.meta.env.BASE_URL, window.location.href).href;
 
   // Tailwind görs om till CSS här, som i rättningen (se runner/tailwind.js).
   useEffect(() => {
@@ -97,7 +100,7 @@ export default function PagePreview({ code }) {
         <iframe
           title="Din sida"
           sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-          srcDoc={shown + PREVIEW_SCRIPT}
+          srcDoc={withBase(shown, siteRoot) + PREVIEW_SCRIPT}
           style={mobile ? { width: `${MOBILE_WIDTH}px` } : undefined}
         />
       </div>
