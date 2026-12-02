@@ -91,37 +91,7 @@ try {
     );
     const isPaid = item => paid.has(item.track);
 
-    const full = {
-      lessons: Object.fromEntries(
-        content.LESSONS.filter(isPaid).map(item => [
-          item.id,
-          codec.withoutFiles(item),
-        ]),
-      ),
-      projects: Object.fromEntries(
-        content.PROJECTS.filter(isPaid).map(item => [
-          item.id,
-          codec.withoutFiles(item),
-        ]),
-      ),
-      projectSteps: Object.fromEntries(
-        content.PROJECT_STEPS.filter(isPaid).map(item => [
-          item.id,
-          codec.withoutFiles(item),
-        ]),
-      ),
-    };
-    const open = {
-      LESSONS: content.LESSONS.map(item =>
-        isPaid(item) ? codec.pick(item, codec.LESSON_STUB) : item,
-      ),
-      PROJECTS: content.PROJECTS.map(item =>
-        isPaid(item) ? codec.projectStub(item) : item,
-      ),
-      PROJECT_STEPS: content.PROJECT_STEPS.map(item =>
-        isPaid(item) ? codec.pick(item, codec.STEP_STUB) : item,
-      ),
-    };
+    const { open, full } = codec.splitContent(content, isPaid);
 
     const bytes = await encrypt(course.id, codec.encodeContent(full));
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);

@@ -26,9 +26,22 @@ export function decodeContent(value) {
 }
 
 // Skalen (övningar i betalbanorna utan innehåll) byts mot hela
-// övningarna, i samma ordning. full: { id: övning }.
+// övningarna, i samma ordning. full: { id: övning }. Ett projekts steg
+// slås ihop ett och ett, eftersom stegens files bara finns i skalet.
+const merge = (shell, full) => ({
+  ...shell,
+  ...full,
+  ...(shell.steps &&
+    full.steps && {
+      steps: full.steps.map((step, index) => ({
+        ...shell.steps[index],
+        ...step,
+      })),
+    }),
+});
+
 export const mergeById = (items, full) =>
-  items.map(item => (full[item.id] ? { ...item, ...full[item.id] } : item));
+  items.map(item => (full[item.id] ? merge(item, full[item.id]) : item));
 
 // Datafilerna (files) är inte hemliga och kan vara stora (Dataanalys).
 // I bygget ligger varje fil en gång i en tabell, och övningarna pekar på
@@ -117,3 +130,30 @@ export const projectStub = project => ({
   locked: true,
   steps: project.steps.map(step => pick(step, ['title', 'xp', 'files'])),
 });
+
+// Delar en kurs innehåll (LESSONS, PROJECTS, PROJECT_STEPS ur content.js)
+// i det som följer med bygget öppet, med betalbanorna som skal, och det
+// som krypteras: { id: resten } per sort. Används av scripts/content.mjs
+// och testas mot alla kurser i src/app/content.test.js.
+export function splitContent(content, isPaid) {
+  const secret = items =>
+    Object.fromEntries(
+      items.filter(isPaid).map(item => [item.id, withoutFiles(item)]),
+    );
+  const shells = (items, stub) =>
+    items.map(item => (isPaid(item) ? stub(item) : item));
+  return {
+    open: {
+      LESSONS: shells(content.LESSONS, item => pick(item, LESSON_STUB)),
+      PROJECTS: shells(content.PROJECTS, projectStub),
+      PROJECT_STEPS: shells(content.PROJECT_STEPS, item =>
+        pick(item, STEP_STUB),
+      ),
+    },
+    full: {
+      lessons: secret(content.LESSONS),
+      projects: secret(content.PROJECTS),
+      projectSteps: secret(content.PROJECT_STEPS),
+    },
+  };
+}
