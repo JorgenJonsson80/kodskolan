@@ -24,4 +24,8 @@ describe('withBase', () => {
       `${BASE}<h1>Hej</h1>`,
     );
   });
+
+  it('lämnar sidan orörd utan adress', () => {
+    expect(withBase('<h1>Hej</h1>', null)).toBe('<h1>Hej</h1>');
+  });
 });

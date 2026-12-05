@@ -1,5 +1,6 @@
 import { checkPage } from './checkPage';
 import { usesTailwind } from './tailwindScript';
+import { siteRoot, withBase } from './withBase';
 
 export const PAGE_WIDTH = 800;
 
@@ -22,7 +23,7 @@ function loadPage(code, width) {
       border: '0',
     });
     frame.addEventListener('load', () => resolve(frame));
-    frame.srcdoc = code;
+    frame.srcdoc = withBase(code, siteRoot());
     document.body.append(frame);
   });
 }
