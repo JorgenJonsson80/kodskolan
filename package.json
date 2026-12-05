@@ -10,7 +10,8 @@
     "build": "npm run build:sandbox && node scripts/content.mjs && vite build && node scripts/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "live-check": "node scripts/live-check.mjs"
   },
   "dependencies": {
     "@babel/parser": "^7.29.9",

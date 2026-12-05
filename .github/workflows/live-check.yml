@@ -1,0 +1,42 @@
+name: Nattlig koll av sajten
+
+# Öppnar den publicerade sajten i Chrome och löser övningar med facit, se
+# scripts/live-check.mjs. Går något fel mejlar GitHub den som senast
+# ändrade schemat här. Sammanfattningen och skärmbilderna finns i
+# körningen.
+on:
+  schedule:
+    # 03:17 UTC, kvart över fyra svensk vintertid.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      alla:
+        description: 'Kör alla gratisövningar, inte bara urvalet'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run live-check
+        env:
+          LIVE_URL: ${{ vars.VITE_SITE_URL || 'https://kodskolan.nu' }}
+          LIVE_ALL: ${{ inputs.alla && '1' || '' }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skarmbilder
+          path: live-check/
+          if-no-files-found: ignore

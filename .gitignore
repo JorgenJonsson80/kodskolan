@@ -32,3 +32,6 @@ public/sandbox/preview.js
 # Byggs av scripts/content.mjs (betalbanornas innehåll)
 .content
 public/content
+
+# Skärmbilder från scripts/live-check.mjs
+live-check

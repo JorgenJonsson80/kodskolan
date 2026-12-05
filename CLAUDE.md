@@ -95,6 +95,13 @@ se `docs/TILLGANG.md`.
 Push till `main` kör testerna och publicerar via
 `.github/workflows/deploy.yml`.
 
+- `npm run live-check` – öppnar den publicerade sajten i Chrome: alla
+  sidor i `sitemap.xml`, och i varje kurs löses gratisbanornas första
+  övning, bossar och första projektsteg med facit, plus tre som byts varje
+  natt (`scripts/live-check.mjs`). Fångar fel som bara finns i bygget.
+  `.github/workflows/live-check.yml` kör den varje natt; går något fel
+  mejlar GitHub, och skärmbilderna finns i körningen.
+
 ## Arkitektur
 
 - `src/app/` – sajten. `main.jsx` läser adressen (`courseFromPath` i
